@@ -1,0 +1,869 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Laboratório de Química 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f5f8;--card:#fff;--ink:#1c2430;--mut:#6a7686;--line:#d9dee5;--acc:#2f6df0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141b;--card:#171f29;--ink:#e8edf3;--mut:#93a0b0;--line:#2a3542;--acc:#6b9bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f141b;--card:#171f29;--ink:#e8edf3;--mut:#93a0b0;--line:#2a3542;--acc:#6b9bff;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px}
+h1{font-size:20px;margin:0}h2{margin:0;font-size:24px;display:inline}
+.sw{position:relative;flex:1 1 280px;max-width:460px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+#sug{position:absolute;left:0;right:0;top:100%;z-index:5;display:flex;flex-direction:column;background:var(--card);border-radius:10px;box-shadow:0 8px 24px #0004}
+#sug button{text-align:left;border:0;border-bottom:1px solid var(--line)}
+main{padding:0 18px 24px;display:grid;gap:14px;max-width:1100px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#ptw{overflow-x:auto}#pt{display:grid;grid-template-columns:repeat(18,minmax(34px,1fr));grid-template-rows:repeat(7,38px) 10px 38px 38px;gap:3px;min-width:680px}
+.el{position:relative;border:0;border-radius:6px;background:var(--c);color:#14202c;font-weight:700;cursor:pointer;padding:0}
+.el i{position:absolute;top:1px;left:3px;font:9px/1 system-ui;font-style:normal;opacity:.7}.el:hover{outline:2px solid var(--acc)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+#bench{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;border-radius:20px;padding:3px 6px;border:2px solid var(--c)}
+.chip button{padding:0 8px;border-radius:50%}.chip em{font-style:normal;min-width:1.2em;text-align:center}
+.fx{font-size:22px;font-weight:700}.hint{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:10px}
+#d2{min-height:300px;display:flex;align-items:center;justify-content:center}
+.s2d{width:100%;max-height:380px;fill:var(--ink);font-family:Arial,sans-serif}
+.s2d .b{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}.s2d .br{fill:none;stroke:var(--ink);stroke-width:1.6}
+.s2d .ion{stroke:var(--ink);stroke-width:1.6;stroke-dasharray:4 5}
+#v3{height:380px;border-radius:10px;background:radial-gradient(circle,var(--bg),transparent 80%);cursor:grab}
+#sty,#alts,#tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.tag{border:1px solid var(--line);border-radius:20px;padding:1px 10px;font-size:13px}.tag.k{background:var(--bg)}
+.lst{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.f{font-size:20px;margin-left:10px;color:var(--mut)}footer{text-align:center;color:var(--mut);font-size:12px;padding:0 0 16px}
+</style></head><body>
+<header><h1>Laboratório de Química 3D</h1><div class="sw"><input id="q" placeholder="Procurar: álcool etílico, suco gástrico, sal…" autocomplete="off"><div id="sug"></div></div></header>
+<main>
+<section class="card"><button data-t="enz">Enzimas</button> <button data-t="hor">Hormonas</button> <button data-t="nuc">DNA, RNA e energia</button> <button data-t="ali">Alimentos</button> <button data-t="lig">Ligas metálicas</button><div id="lst" class="lst"></div></section>
+<section class="card"><div id="ptw"><div id="pt"></div></div></section>
+<section class="card"><div class="row"><div id="bench"></div><div id="fx" class="fx"></div></div></section>
+<section id="stage" class="card" hidden><div id="ttl"></div><div id="alts"></div><div id="tags"></div>
+<div class="grid"><div id="box2"><div id="d2"></div></div><div id="box3"><div id="v3"></div><div id="sty"></div></div></div><p id="desc"></p></section>
+<p id="msg" class="hint"></p></main>
+<footer>Clica nos elementos para os juntar. Arrasta o modelo 3D para o rodar.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const SYM="H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split(" ");
+const NOMES="Hidrogénio,Hélio,Lítio,Berílio,Boro,Carbono,Azoto,Oxigénio,Flúor,Néon,Sódio,Magnésio,Alumínio,Silício,Fósforo,Enxofre,Cloro,Árgon,Potássio,Cálcio,Escândio,Titânio,Vanádio,Crómio,Manganês,Ferro,Cobalto,Níquel,Cobre,Zinco,Gálio,Germânio,Arsénio,Selénio,Bromo,Crípton,Rubídio,Estrôncio,Ítrio,Zircónio,Nióbio,Molibdénio,Tecnécio,Ruténio,Ródio,Paládio,Prata,Cádmio,Índio,Estanho,Antimónio,Telúrio,Iodo,Xénon,Césio,Bário,Lantânio,Cério,Praseodímio,Neodímio,Promécio,Samário,Európio,Gadolínio,Térbio,Disprósio,Hólmio,Érbio,Túlio,Itérbio,Lutécio,Háfnio,Tântalo,Tungsténio,Rénio,Ósmio,Irídio,Platina,Ouro,Mercúrio,Tálio,Chumbo,Bismuto,Polónio,Astato,Rádon,Frâncio,Rádio,Actínio,Tório,Protactínio,Urânio,Neptúnio,Plutónio,Amerício,Cúrio,Berquélio,Califórnio,Einstânio,Férmio,Mendelévio,Nobélio,Laurêncio,Rutherfórdio,Dúbnio,Seabórgio,Bóhrio,Hássio,Meitnério,Darmstádio,Roentgénio,Copernício,Nihónio,Fleróvio,Moscóvio,Livermório,Tenesso,Oganésson".split(",");
+const KC={ng:[2,10,18,36,54,86,118],al:[3,11,19,37,55,87],ae:[4,12,20,38,56,88],ha:[9,17,35,53,85,117],me:[5,14,32,33,51,52],nm:[1,6,7,8,15,16,34],pt:[13,31,49,50,81,82,83,84,113,114,115,116]};
+const CATC={nm:"#8bd3a8",ng:"#9ad7ee",al:"#f2a08a",ae:"#f0c27a",me:"#c9c08a",ha:"#e6e08a",pt:"#a9b8cc",tm:"#9fb4e8",la:"#d7a6e0",ac:"#e8a0c4"};
+const KNAME={nm:"Não-metal",ng:"Gás nobre",al:"Metal alcalino",ae:"Alcalino-terroso",me:"Semimetal",ha:"Halogéneo",pt:"Metal pós-transição",tm:"Metal de transição",la:"Lantanídeo",ac:"Actinídeo"};
+const CT=[null];
+for(let z=1;z<=118;z++){let k=Object.keys(KC).find(x=>KC[x].includes(z));if(!k)k=z>=57&&z<=71?"la":z>=89&&z<=103?"ac":"tm";
+ CT.push({c:CATC[k],k,n:NOMES[z-1],m:["al","ae","pt","tm","la","ac"].includes(k)})}
+
+/* [nome, aliases, SMILES, fórmula, categoria, descrição] */
+const CATN={gas:"Água e gases",ab:"Ácidos e bases",sal:"Sais e minerais",hc:"Hidrocarbonetos",alc:"Álcoois e solventes",aco:"Ácidos orgânicos",bio:"Açúcares e vida",far:"Medicamentos e aromas",out:"Outros"};
+const COMP=[
+["Água","H2O;água;agua","O","H2O","gas","Cobre cerca de 71 % da superfície da Terra. A molécula é dobrada (cerca de 104,5°), o que a torna polar."],
+["Peróxido de hidrogénio","água oxigenada;agua oxigenada","OO","H2O2","gas","Em solução diluída é a água oxigenada, usada como desinfetante e para descolorar."],
+["Hidrogénio","H2;hidrogenio molecular","[H][H]","H2","gas","O gás mais leve. Cada molécula tem uma ligação covalente simples H–H."],
+["Oxigénio","O2;oxigenio molecular","O=O","O2","gas","Cerca de 21 % do ar. Tem ligação dupla e é o gás que respiramos."],
+["Ozono","O3","[O-][O+]=O","O3","gas","Na estratosfera absorve a radiação ultravioleta do Sol."],
+["Azoto","N2;nitrogenio;nitrogénio molecular","N#N","N2","gas","Cerca de 78 % do ar. A ligação tripla torna-o muito pouco reativo."],
+["Cloro","Cl2","ClCl","Cl2","gas","Gás verde-amarelado usado para desinfetar a água das piscinas."],
+["Flúor","F2","FF","F2","gas","O elemento mais eletronegativo; o gás é extremamente reativo."],
+["Bromo","Br2","BrBr","Br2","gas","Um dos dois elementos que são líquidos à temperatura ambiente."],
+["Iodo","I2","II","I2","gas","Sólido violeta escuro; em solução alcoólica é o tintura de iodo."],
+["Fósforo branco","P4;fosforo","P12P3P1P23","P4","out","Molécula tetraédrica, muito reativa e inflamável no ar."],
+["Enxofre","S8;enxofre","S1SSSSSSS1","S8","out","Anel em coroa de oito átomos; sólido amarelo encontrado perto de vulcões."],
+["Dióxido de carbono","CO2;gás carbónico;gelo seco","O=C=O","CO2","gas","Molécula linear. É o gás das bebidas com gás e o produto da respiração e da combustão."],
+["Monóxido de carbono","CO","[C-]#[O+]","CO","gas","Gás incolor e muito tóxico, produzido nas combustões incompletas."],
+["Monóxido de azoto","NO;óxido nítrico","[N]=O","NO","gas","Molécula que o corpo usa para dilatar os vasos sanguíneos."],
+["Dióxido de azoto","NO2","[O-][N+]=O","NO2","gas","Gás castanho avermelhado, poluente dos escapes dos automóveis."],
+["Óxido nitroso","N2O;gás hilariante","[N-]=[N+]=O","N2O","gas","Conhecido como gás hilariante; usado como anestésico ligeiro."],
+["Dióxido de enxofre","SO2","O=S=O","SO2","gas","Conservante E220 e responsável pelas chuvas ácidas."],
+["Trióxido de enxofre","SO3","O=S(=O)=O","SO3","gas","Reage com a água e forma ácido sulfúrico."],
+["Sulfureto de hidrogénio","H2S;gás de ovos podres","S","H2S","gas","Gás com cheiro a ovos podres."],
+["Amoníaco","NH3;amonia;amoníaco","N","NH3","gas","Base de muitos fertilizantes e produtos de limpeza."],
+["Metano","CH4;gás natural","C","CH4","hc","O principal componente do gás natural. A molécula é um tetraedro."],
+["Fosfina","PH3","P","PH3","gas","Gás tóxico com cheiro a alho ou peixe."],
+["Silano","SiH4","[SiH4]","SiH4","gas","Análogo do metano com silício; usado na indústria dos chips."],
+["Cianeto de hidrogénio","HCN;ácido cianídrico","C#N","HCN","out","Gás extremamente tóxico, com ligação tripla C≡N."],
+["Dissulfureto de carbono","CS2","S=C=S","CS2","out","Líquido volátil usado como solvente industrial."],
+["Ácido clorídrico","HCl;cloreto de hidrogénio;ácido do estômago;suco gástrico;suco gastrico;ácido gástrico","Cl","HCl","ab","Em água é um ácido forte. É o ácido do suco gástrico."],
+["Ácido fluorídrico","HF","F","HF","ab","Ácido que ataca o vidro."],
+["Ácido bromídrico","HBr","Br","HBr","ab","Ácido forte usado em síntese química."],
+["Ácido iodídrico","HI","I","HI","ab","Ácido forte e redutor."],
+["Ácido sulfúrico","H2SO4;vitríolo","OS(=O)(=O)O","H2SO4","ab","O produto químico mais produzido no mundo; está nas baterias de chumbo."],
+["Ácido nítrico","HNO3;água-forte","O[N+](=O)[O-]","HNO3","ab","Ácido forte usado em fertilizantes e explosivos."],
+["Ácido fosfórico","H3PO4","OP(=O)(O)O","H3PO4","ab","Dá o sabor ácido às bebidas de cola."],
+["Ácido carbónico","H2CO3","OC(=O)O","H2CO3","ab","Forma-se quando o CO2 se dissolve em água."],
+["Hidróxido de sódio","NaOH;soda cáustica","[Na+].[OH-]","NaOH","ab","Soda cáustica, base forte usada em sabões e desentupidores."],
+["Hidróxido de potássio","KOH;potassa cáustica","[K+].[OH-]","KOH","ab","Base forte usada em sabões moles e pilhas alcalinas."],
+["Hidróxido de cálcio","Ca(OH)2;cal apagada;cal hidratada","[Ca+2].[OH-].[OH-]","Ca(OH)2","ab","Cal apagada, usada na construção e na caiação das paredes."],
+["Cloreto de sódio","NaCl;sal;sal de cozinha;sal comum;halite","[Na+].[Cl-]","NaCl","sal","Sal de cozinha. O sódio cede um eletrão ao cloro e os iões atraem-se."],
+["Cloreto de potássio","KCl","[K+].[Cl-]","KCl","sal","Usado em fertilizantes e como substituto do sal."],
+["Cloreto de cálcio","CaCl2","[Ca+2].[Cl-].[Cl-]","CaCl2","sal","Espalhado nas estradas para derreter o gelo."],
+["Cloreto de magnésio","MgCl2","[Mg+2].[Cl-].[Cl-]","MgCl2","sal","Sal presente na água do mar e no tofu."],
+["Cloreto de amónio","NH4Cl;sal amoníaco","[NH4+].[Cl-]","NH4Cl","sal","Usado em pilhas secas e como expetorante."],
+["Fluoreto de sódio","NaF","[Na+].[F-]","NaF","sal","Adicionado às pastas de dentes para proteger o esmalte."],
+["Brometo de potássio","KBr","[K+].[Br-]","KBr","sal","Sal cristalino usado em fotografia clássica e espectroscopia."],
+["Iodeto de potássio","KI","[K+].[I-]","KI","sal","Adicionado ao sal iodado."],
+["Cloreto de prata","AgCl","[Ag+].[Cl-]","AgCl","sal","Sólido branco que escurece à luz; base da fotografia analógica."],
+["Cloreto de alumínio","AlCl3","Cl[Al](Cl)Cl","AlCl3","sal","Catalisador muito usado em química orgânica."],
+["Óxido de cálcio","CaO;cal viva","[Ca+2].[O-2]","CaO","sal","Cal viva, usada no fabrico de cimento."],
+["Óxido de magnésio","MgO","[Mg+2].[O-2]","MgO","sal","Material refratário que resiste a temperaturas muito altas."],
+["Óxido de alumínio","Al2O3;alumina;rubi;safira","[Al+3].[Al+3].[O-2].[O-2].[O-2]","Al2O3","sal","Alumina. O rubi e a safira são cristais de alumina com impurezas."],
+["Óxido de ferro (III)","Fe2O3;ferrugem;hematite","[Fe+3].[Fe+3].[O-2].[O-2].[O-2]","Fe2O3","sal","Ferrugem: forma-se quando o ferro reage com o oxigénio e a humidade."],
+["Dióxido de silício","SiO2;sílica;quartzo;areia","O=[Si]=O","SiO2","sal","Quartzo e areia. Num cristal real cada Si liga-se a quatro O."],
+["Dióxido de titânio","TiO2;rutilo","O=[Ti]=O","TiO2","sal","Pigmento branco das tintas e dos protetores solares."],
+["Óxido de zinco","ZnO","[Zn+2].[O-2]","ZnO","sal","Pomadas para a pele e protetores solares."],
+["Carbonato de cálcio","CaCO3;calcário;mármore;giz;calcite","[Ca+2].[O-]C([O-])=O","CaCO3","sal","Calcário, mármore, giz e a casca dos ovos."],
+["Carbonato de sódio","Na2CO3;barrilha;soda","[Na+].[Na+].[O-]C([O-])=O","Na2CO3","sal","Barrilha, usada no fabrico do vidro e como amaciador de águas."],
+["Bicarbonato de sódio","NaHCO3;hidrogenocarbonato de sódio","[Na+].[O-]C(O)=O","NaHCO3","sal","Usado em culinária, antiácidos e extintores."],
+["Sulfato de cobre (II)","CuSO4;vitríolo azul","[Cu+2].[O-]S([O-])(=O)=O","CuSO4","sal","Cristais azuis, usados contra fungos nas vinhas."],
+["Sulfato de magnésio","MgSO4;sais de Epsom;sal amargo","[Mg+2].[O-]S([O-])(=O)=O","MgSO4","sal","Sais de Epsom, usados em banhos relaxantes."],
+["Sulfato de cálcio","CaSO4;gesso","[Ca+2].[O-]S([O-])(=O)=O","CaSO4","sal","Base do gesso e do giz de escola."],
+["Nitrato de potássio","KNO3;salitre","[K+].[O-][N+]([O-])=O","KNO3","sal","Salitre, ingrediente da pólvora e dos fertilizantes."],
+["Nitrato de amónio","NH4NO3","[NH4+].[O-][N+]([O-])=O","NH4NO3","sal","Fertilizante muito usado e componente de explosivos."],
+["Nitrato de prata","AgNO3","[Ag+].[O-][N+]([O-])=O","AgNO3","sal","Usado em fotografia e na cauterização de feridas."],
+["Hipoclorito de sódio","NaClO;lixívia;água sanitária","[Na+].[O-]Cl","NaClO","sal","Princípio ativo da lixívia, desinfetante e branqueador."],
+["Permanganato de potássio","KMnO4","[K+].[O-][Mn](=O)(=O)=O","KMnO4","sal","Cristais violeta, forte oxidante usado como desinfetante."],
+["Fosfato de cálcio","Ca3(PO4)2","[Ca+2].[Ca+2].[Ca+2].[O-]P([O-])([O-])=O.[O-]P([O-])([O-])=O","Ca3(PO4)2","sal","Principal sal mineral dos ossos e dos dentes."],
+["Sulfato de amónio","(NH4)2SO4","[NH4+].[NH4+].[O-]S([O-])(=O)=O","(NH4)2SO4","sal","Fertilizante com azoto e enxofre."],
+["Dissulfureto de ferro","FeS2;pirite;ouro dos tolos","[Fe+2].[S-][S-]","FeS2","sal","Pirite, o ouro dos tolos."],
+["Fluoreto de cálcio","CaF2;fluorite","[Ca+2].[F-].[F-]","CaF2","sal","Mineral fluorite, fonte do flúor."],
+["Tetrafluoreto de silício","SiF4","F[Si](F)(F)F","SiF4","out","Gás incolor formado quando o ácido fluorídrico ataca o vidro."],
+["Etano","C2H6","CC","C2H6","hc","Segundo componente do gás natural."],
+["Propano","C3H8;GPL","CCC","C3H8","hc","Gás de botija para cozinhar e aquecer."],
+["Butano","C4H10;n-butano","CCCC","C4H10","hc","Gás dos isqueiros e dos fogareiros de campismo."],
+["Isobutano","metilpropano","CC(C)C","C4H10","hc","Isómero do butano com cadeia ramificada; usado como gás refrigerante."],
+["Pentano","C5H12","CCCCC","C5H12","hc","Líquido muito volátil usado como solvente."],
+["Hexano","C6H14","CCCCCC","C6H14","hc","Solvente usado na extração de óleos vegetais."],
+["Octano","C8H18;gasolina","CCCCCCCC","C8H18","hc","Referência do índice de octanas da gasolina."],
+["Eteno","etileno;etileno;C2H4","C=C","C2H4","hc","Hormona que amadurece a fruta e matéria-prima do polietileno."],
+["Propeno","propileno","CC=C","C3H6","hc","Matéria-prima do polipropileno."],
+["Etino","acetileno;C2H2","C#C","C2H2","hc","Gás dos maçaricos de soldar, com ligação tripla."],
+["Benzeno","C6H6","C1=CC=CC=C1","C6H6","hc","Anel de seis carbonos com ligações alternadas. É cancerígeno."],
+["Tolueno","metilbenzeno","CC1=CC=CC=C1","C7H8","hc","Solvente de tintas e colas."],
+["Naftaleno","naftalina;bolas de naftalina","C1=CC=C2C=CC=CC2=C1","C10H8","hc","Bolas de naftalina contra as traças."],
+["Ciclo-hexano","ciclohexano","C1CCCCC1","C6H12","hc","Anel saturado de seis carbonos, em forma de cadeira."],
+["Metanol","álcool metílico;álcool de madeira","CO","CH3OH","alc","Muito tóxico; usado como solvente e combustível."],
+["Etanol","álcool etílico;alcool etilico;álcool;álcool das bebidas","CCO","C2H5OH","alc","O álcool do vinho, da cerveja e dos desinfetantes."],
+["Propan-1-ol","álcool propílico;1-propanol","CCCO","C3H7OH","alc","Solvente de tintas e perfumes."],
+["Propan-2-ol","álcool isopropílico;álcool isopropilico;isopropanol","CC(C)O","C3H7OH","alc","O álcool de fricção e de desinfeção."],
+["Etilenoglicol","etano-1,2-diol;anticongelante","OCCO","C2H4(OH)2","alc","Anticongelante dos radiadores dos carros."],
+["Glicerol","glicerina;propano-1,2,3-triol","OCC(O)CO","C3H5(OH)3","alc","Hidrata a pele e entra nos explosivos e nos sabões."],
+["Éter dietílico","éter;éter etílico","CCOCC","(C2H5)2O","alc","Antigo anestésico, muito inflamável."],
+["Éter dimetílico","DME","COC","CH3OCH3","alc","Isómero do etanol; gás usado como propulsor."],
+["Fenol","hidroxibenzeno","OC1=CC=CC=C1","C6H5OH","alc","Antissético clássico e base de muitos plásticos."],
+["Clorofórmio","triclorometano","ClC(Cl)Cl","CHCl3","alc","Solvente que foi usado como anestésico."],
+["Tetracloreto de carbono","tetraclorometano","ClC(Cl)(Cl)Cl","CCl4","alc","Antigo solvente de limpeza a seco e de extintores."],
+["Diclorodifluorometano","Freon;CFC-12","FC(F)(Cl)Cl","CCl2F2","out","CFC que destruía o ozono, hoje proibido."],
+["Formaldeído","metanal;formol","C=O","CH2O","alc","Em solução é o formol, conservante de amostras biológicas."],
+["Acetaldeído","etanal","CC=O","CH3CHO","alc","Produzido no fígado ao metabolizar o álcool."],
+["Acetona","propanona;removedor de verniz","CC(C)=O","C3H6O","alc","Removedor de verniz das unhas."],
+["Diacetilo","butano-2,3-diona;2,3-butanodiona","CC(=O)C(C)=O","C4H6O2","alc","Dá o aroma a manteiga a pipocas, manteiga e cerveja."],
+["Acetato de etilo","etanoato de etilo","CCOC(C)=O","CH3COOC2H5","alc","Solvente de unhas com cheiro a fruta."],
+["Ácido fórmico","ácido metanoico","OC=O","HCOOH","aco","Veneno das formigas e das urtigas."],
+["Ácido acético","ácido etanoico;vinagre","CC(=O)O","CH3COOH","aco","O ácido do vinagre."],
+["Ácido butanoico","ácido butírico","CCCC(=O)O","C3H7COOH","aco","Cheiro da manteiga rançosa e do suor."],
+["Ácido láctico","ácido lático","CC(O)C(=O)O","C3H6O3","aco","Presente no iogurte e nos músculos após o esforço."],
+["Ácido oxálico","ácido etanodioico","OC(=O)C(O)=O","H2C2O4","aco","Existe no espinafre e no ruibarbo."],
+["Ácido cítrico","limão","OC(=O)CC(O)(C(O)=O)CC(O)=O","C6H8O7","aco","O ácido do limão e da laranja."],
+["Ácido benzoico","E210","OC(=O)C1=CC=CC=C1","C6H5COOH","aco","Conservante alimentar."],
+["Ureia","carbamida","NC(N)=O","CO(NH2)2","bio","Excretada na urina e usada como fertilizante."],
+["Glicina","ácido aminoacético","NCC(O)=O","C2H5NO2","bio","O aminoácido mais simples."],
+["Alanina","","CC(N)C(O)=O","C3H7NO2","bio","Aminoácido presente nas proteínas."],
+["Glucose","glicose;açúcar do sangue","OCC1OC(O)C(O)C(O)C1O","C6H12O6","bio","O açúcar que as células usam como combustível."],
+["Frutose","açúcar da fruta","OCC1(O)OCC(O)C(O)C1O","C6H12O6","bio","Açúcar da fruta e do mel."],
+["Sacarose","açúcar;açúcar de mesa;açúcar comum","OCC1OC(OC2(CO)OC(CO)C(O)C2O)C(O)C(O)C1O","C12H22O11","bio","O açúcar da cana e da beterraba."],
+["Vitamina C","ácido ascórbico","OCC(O)C1OC(=O)C(O)=C1O","C6H8O6","far","Previne o escorbuto."],
+["Aspirina","ácido acetilsalicílico","CC(=O)OC1=CC=CC=C1C(=O)O","C9H8O4","far","Analgésico e antipirético."],
+["Paracetamol","acetaminofeno","CC(=O)NC1=CC=C(O)C=C1","C8H9NO2","far","Analgésico e antipirético comum."],
+["Cafeína","café","CN1C=NC2=C1C(=O)N(C)C(=O)N2C","C8H10N4O2","far","O estimulante do café, do chá e do chocolate."],
+["Nicotina","tabaco","CN1CCCC1C1=CN=CC=C1","C10H14N2","far","Alcaloide do tabaco."],
+["Mentol","hortelã","CC(C)C1CCC(C)CC1O","C10H20O","far","Dá a sensação de frescura da hortelã."],
+["Vanilina","baunilha","COC1=CC(C=O)=CC=C1O","C8H8O3","far","O aroma da baunilha."],
+["Adrenalina","epinefrina","CNCC(O)C1=CC(O)=C(O)C=C1","C9H13NO3","hor","Hormona do stresse e da reação de luta ou fuga."],
+["Dopamina","","NCCC1=CC(O)=C(O)C=C1","C8H11NO2","hor","Neurotransmissor ligado à motivação e ao prazer."],
+["Trinitroglicerina","nitroglicerina","[O-][N+](=O)OCC(O[N+]([O-])=O)CO[N+]([O-])=O","C3H5N3O9","out","Explosivo e, em doses mínimas, medicamento para o coração."],
+["Trinitrotolueno","TNT","CC1=C([N+]([O-])=O)C=C([N+]([O-])=O)C=C1[N+]([O-])=O","C7H5N3O6","out","Explosivo que serve de referência para medir energia."]
+];
+
+COMP.push(
+["Cloreto de lítio","LiCl","[Li+].[Cl-]","LiCl","sal","Sal muito higroscópico, usado para secar o ar."],
+["Fluoreto de lítio","LiF","[Li+].[F-]","LiF","sal","Usado em ótica e na produção de alumínio."],
+["Brometo de sódio","NaBr","[Na+].[Br-]","NaBr","sal","Sal usado em fotografia e como antigo sedativo."],
+["Iodeto de sódio","NaI","[Na+].[I-]","NaI","sal","Fonte de iodo e usado em detetores de radiação."],
+["Óxido de sódio","Na2O","[Na+].[Na+].[O-2]","Na2O","sal","Reage com a água e forma soda cáustica."],
+["Óxido de potássio","K2O","[K+].[K+].[O-2]","K2O","sal","Medida do teor de potássio nos fertilizantes."],
+["Sulfureto de sódio","Na2S","[Na+].[Na+].[S-2]","Na2S","sal","Usado no tratamento de peles e na indústria do papel."],
+["Sulfureto de zinco","ZnS;blenda","[Zn+2].[S-2]","ZnS","sal","Mineral blenda; brilha em materiais fosforescentes."],
+["Fluoreto de magnésio","MgF2","[Mg+2].[F-].[F-]","MgF2","sal","Reveste lentes para reduzir reflexos."],
+["Cloreto de zinco","ZnCl2","[Zn+2].[Cl-].[Cl-]","ZnCl2","sal","Usado em soldadura e na conservação da madeira."],
+["Cloreto de ferro (III)","FeCl3","[Fe+3].[Cl-].[Cl-].[Cl-]","FeCl3","sal","Usado para gravar circuitos impressos."],
+["Óxido de cobre (II)","CuO","[Cu+2].[O-2]","CuO","sal","Pó preto usado em pigmentos e cerâmica."],
+["Hidróxido de magnésio","Mg(OH)2;leite de magnésia","[Mg+2].[OH-].[OH-]","Mg(OH)2","ab","Leite de magnésia, antiácido e laxante."],
+["Hidróxido de alumínio","Al(OH)3","[Al+3].[OH-].[OH-].[OH-]","Al(OH)3","ab","Antiácido e matéria-prima do alumínio."],
+["Sulfato de sódio","Na2SO4","[Na+].[Na+].[O-]S([O-])(=O)=O","Na2SO4","sal","Usado em detergentes e no fabrico do vidro."],
+["Carbonato de potássio","K2CO3;potassa","[K+].[K+].[O-]C([O-])=O","K2CO3","sal","Usado no vidro e no sabão."],
+["Carbonato de magnésio","MgCO3;magnesite","[Mg+2].[O-]C([O-])=O","MgCO3","sal","O pó branco dos ginastas e alpinistas."],
+["Nitrato de sódio","NaNO3;salitre do Chile","[Na+].[O-][N+]([O-])=O","NaNO3","sal","Fertilizante e conservante de enchidos."],
+["Clorato de potássio","KClO3","[K+].[O-]Cl(=O)=O","KClO3","sal","Forte oxidante usado em fósforos e fogo de artifício."],
+["Ácido nitroso","HNO2","ON=O","HNO2","ab","Ácido fraco e instável."],
+["Ácido sulfuroso","H2SO3","OS(=O)O","H2SO3","ab","Forma-se quando o SO2 se dissolve em água."],
+["Ácido perclórico","HClO4","OCl(=O)(=O)=O","HClO4","ab","Um dos ácidos mais fortes que existem."],
+["Ácido hipocloroso","HClO","OCl","HClO","ab","Desinfetante formado na água das piscinas."],
+["Ácido bórico","H3BO3","OB(O)O","H3BO3","ab","Antissético suave e inseticida."],
+["Hidrazina","N2H4","NN","N2H4","out","Combustível de foguetões."],
+["Fosgénio","COCl2","ClC(Cl)=O","COCl2","out","Gás muito tóxico usado como arma química."],
+["Clorometano","cloreto de metilo","CCl","CH3Cl","alc","Gás usado no fabrico de silicones."],
+["Diclorometano","cloreto de metileno","ClCCl","CH2Cl2","alc","Solvente removedor de tintas."],
+["Metilamina","CH3NH2","CN","CH3NH2","far","Gás com cheiro a peixe."],
+["Anilina","fenilamina","NC1=CC=CC=C1","C6H5NH2","far","Base de muitos corantes."],
+["Piridina","","C1=CC=NC=C1","C5H5N","far","Anel de seis átomos com um azoto."],
+["Acetonitrilo","cianeto de metilo","CC#N","CH3CN","alc","Solvente de laboratório."],
+["Ácido propanoico","ácido propiónico","CCC(O)=O","C2H5COOH","aco","Conservante E280 do pão."],
+["Propanal","propionaldeído","CCC=O","C2H5CHO","alc","Aldeído de três carbonos."],
+["Butanona","MEK;metiletilcetona","CCC(C)=O","C4H8O","alc","Solvente de tintas e colas."],
+["Estireno","vinilbenzeno","C=CC1=CC=CC=C1","C8H8","hc","Matéria-prima do poliestireno."],
+["Cloreto de vinilo","cloroeteno;PVC","C=CCl","C2H3Cl","out","Monómero do PVC."],
+["Tetrafluoroeteno","teflon","FC(F)=C(F)F","C2F4","out","Monómero do teflon das frigideiras."],
+["Ciclopropano","","C1CC1","C3H6","hc","Anel de três carbonos muito tensionado."],
+["Isopreno","2-metilbuta-1,3-dieno","C=CC(C)=C","C5H8","hc","Unidade da borracha natural."],
+["Dimetilsulfóxido","DMSO","CS(C)=O","C2H6OS","alc","Solvente com cheiro a alho."],
+["Ácido glutâmico","glutamato","NC(CCC(O)=O)C(O)=O","C5H9NO4","bio","Aminoácido do glutamato monossódico."],
+["Ácido salicílico","","OC(=O)C1=CC=CC=C1O","C7H6O3","far","Precursor da aspirina, usado contra a acne."],
+["Ibuprofeno","","CC(C)CC1=CC=C(C=C1)C(C)C(O)=O","C13H18O2","far","Anti-inflamatório comum."]
+);
+
+Object.assign(CATN,{hor:"Hormonas e neurotransmissores",nuc:"DNA, RNA e energia"});
+COMP.push(
+["Adenina","A;base do DNA e RNA","NC1=NC=NC2=C1N=CN2","C5H5N5","nuc","Base nitrogenada que emparelha com a timina no DNA e com a uracila no RNA."],
+["Guanina","G","O=C1NC(N)=NC2=C1NC=N2","C5H5N5O","nuc","Base nitrogenada que emparelha com a citosina."],
+["Citosina","C","NC1=NC(=O)NC=C1","C4H5N3O","nuc","Base nitrogenada que emparelha com a guanina."],
+["Uracila","U","O=C1C=CNC(=O)N1","C4H4N2O2","nuc","Base nitrogenada do RNA, que substitui a timina."],
+["Timina","T","CC1=CNC(=O)NC1=O","C5H6N2O2","nuc","Base nitrogenada exclusiva do DNA."],
+["Ribose","açúcar do RNA","OCC1OC(O)C(O)C1O","C5H10O5","nuc","Açúcar de cinco carbonos do RNA e do ATP."],
+["Desoxirribose","açúcar do DNA","OCC1OC(O)CC1O","C5H10O4","nuc","Açúcar do DNA: como a ribose, mas sem um oxigénio."],
+["Fosfato","grupo fosfato;PO4;ião fosfato","[O-]P([O-])([O-])=O","PO4","nuc","Grupo fosfato (derivado do ácido fosfórico) que liga os nucleótidos na cadeia de DNA e RNA."],
+["Adenosina","adenina + ribose","NC1=NC=NC2=C1N=CN2C3OC(CO)C(O)C3O","C10H13N5O4","nuc","Nucleósido: adenina ligada à ribose."],
+["AMP","adenosina monofosfato","NC1=NC=NC2=C1N=CN2C3OC(COP(O)(O)=O)C(O)C3O","C10H14N5O7P","nuc","Nucleótido: adenosina com um grupo fosfato e unidade do RNA."],
+["ATP","adenosina trifosfato;energia das células","NC1=NC=NC2=C1N=CN2C3OC(COP(O)(=O)OP(O)(=O)OP(O)(O)=O)C(O)C3O","C10H16N5O13P3","nuc","Adenina, ribose e três fosfatos: a moeda de energia das células."],
+["Noradrenalina","norepinefrina","NCC(O)C1=CC(O)=C(O)C=C1","C8H11NO3","hor","Hormona e neurotransmissor do stresse; sobe a tensão arterial."],
+["Serotonina","5-HT","NCCC1=CNC2=CC=C(O)C=C12","C10H12N2O","hor","Neurotransmissor do humor e do intestino."],
+["Melatonina","hormona do sono","CC(=O)NCCC1=CNC2=CC=C(OC)C=C12","C13H16N2O2","hor","Produzida pela glândula pineal; regula o sono."],
+["Histamina","","NCCC1=CNC=N1","C5H9N3","hor","Libertada nas alergias e que estimula o ácido do estômago."],
+["GABA","ácido gama-aminobutírico","NCCCC(O)=O","C4H9NO2","hor","Principal neurotransmissor inibidor do cérebro."],
+["Acetilcolina","","CC(=O)OCC[N+](C)(C)C","C7H16NO2","hor","Neurotransmissor dos músculos e da memória."],
+["Tiroxina (T4)","T4;tiroxina","NC(CC1=CC(I)=C(OC2=CC(I)=C(O)C(I)=C2)C(I)=C1)C(O)=O","C15H11I4NO4","hor","Hormona da tiroide com quatro iodos; controla o metabolismo."],
+["Triiodotironina (T3)","T3","NC(CC1=CC(I)=C(OC2=CC=C(O)C(I)=C2)C(I)=C1)C(O)=O","C15H12I3NO4","hor","Forma ativa da hormona da tiroide, com três iodos."],
+["Cortisol","hidrocortisona;hormona do stresse","CC12CCC(=O)C=C1CCC3C2C(O)CC4(C)C3CCC4(O)C(=O)CO","C21H30O5","hor","Hormona esteroide das suprarrenais; regula o stresse e a glicemia."],
+["Aldosterona","","CC12CCC(=O)C=C1CCC3C2C(O)CC4(C=O)C3CCC4C(=O)CO","C21H28O5","hor","Faz o rim reter sódio e regula a tensão arterial."],
+["Testosterona","","CC12CCC(=O)C=C1CCC3C2CCC4(C)C3CCC4O","C19H28O2","hor","Principal hormona sexual masculina."],
+["Estradiol","estrogénio;oestradiol","CC12CCC3C(C1CCC2O)CCC4=CC(O)=CC=C34","C18H24O2","hor","Principal estrogénio; regula o ciclo menstrual."],
+["Progesterona","","CC(=O)C1CCC2C3CCC4=CC(=O)CCC4(C)C3CCC12C","C21H30O2","hor","Prepara o útero para a gravidez."],
+["Colesterol","","CC(C)CCCC(C)C1CCC2C3CC=C4CC(O)CCC4(C)C3CCC12C","C27H46O","hor","Componente das membranas e matéria-prima das hormonas esteroides."],
+["Prostaglandina E2","PGE2","OC(=O)CCCC=CCC1C(=O)CC(O)C1C=CC(O)CCCCC","C20H32O5","hor","Provoca febre, dor e inflamação; a aspirina bloqueia a sua produção."],
+["Oxitocina","hormona do amor","NC1CSSCC(C(=O)N2CCCC2C(=O)NC(CC(C)C)C(=O)NCC(N)=O)NC(=O)C(CC(N)=O)NC(=O)C(CCC(N)=O)NC(=O)C(C(C)CC)NC(=O)C(CC3=CC=C(O)C=C3)NC1=O","C43H66N12O12S2","hor","Péptide de nove aminoácidos que provoca as contrações do parto e a saída do leite."],
+["Vasopressina","ADH;hormona antidiurética","NC1CSSCC(C(=O)N2CCCC2C(=O)NC(CCCNC(N)=N)C(=O)NCC(N)=O)NC(=O)C(CC(N)=O)NC(=O)C(CCC(N)=O)NC(=O)C(CC3=CC=CC=C3)NC(=O)C(CC4=CC=C(O)C=C4)NC1=O","C46H65N15O12S2","hor","Faz o rim reter água e concentra a urina."],
+["TRH","hormona libertadora de tirotrofina","NC(=O)C1CCCN1C(=O)C(CC2=CN=CN2)NC(=O)C3CCC(=O)N3","C16H22N6O4","hor","Tripéptido do hipotálamo que estimula a hipófise a libertar TSH."],
+["Ácido úrico","urato","O=C1NC2=C(N1)C(=O)NC(=O)N2","C5H4N4O3","bio","Produto final da degradação das purinas, excretado na urina."]
+);
+const CAT=[ // [nome, aliases, tipo, origem, função, composto]
+["Amilase salivar","ptialina","enz","glândulas salivares","Começa a digerir o amido em açúcares.","Glucose"],
+["Amilase pancreática","","enz","pâncreas","Continua a digestão do amido no intestino.","Glucose"],
+["Pepsina","","enz","estômago","Digere proteínas em meio muito ácido, criado pelo ácido clorídrico.","Ácido clorídrico"],
+["Tripsina","","enz","pâncreas","Corta proteínas depois de lisina e arginina.",""],
+["Quimotripsina","","enz","pâncreas","Corta proteínas junto a aminoácidos aromáticos.",""],
+["Lipase pancreática","lipase","enz","pâncreas","Parte as gorduras em glicerol e ácidos gordos.","Glicerol"],
+["Lactase","","enz","intestino delgado","Divide a lactose em glucose e galactose.","Glucose"],
+["Sacarase","invertase","enz","intestino delgado","Divide a sacarose em glucose e frutose.","Sacarose"],
+["Maltase","","enz","intestino delgado","Divide a maltose em duas glucoses.","Glucose"],
+["Hexoquinase","glucoquinase","enz","quase todas as células","Primeiro passo da glicólise: liga um fosfato à glucose.","Glucose"],
+["Fosfofrutoquinase","PFK","enz","células","Passo regulador da glicólise.",""],
+["Piruvato desidrogenase","","enz","mitocôndrias","Liga a glicólise ao ciclo de Krebs.",""],
+["Lactato desidrogenase","LDH","enz","músculos e fígado","Converte piruvato em lactato.","Ácido láctico"],
+["ATP sintase","","enz","mitocôndrias","Produz ATP com a energia do gradiente de protões.","ATP"],
+["Creatina quinase","CK","enz","músculos e coração","Regenera ATP nos músculos.","ATP"],
+["Catalase","","enz","fígado e glóbulos vermelhos","Decompõe a água oxigenada em água e oxigénio.","Peróxido de hidrogénio"],
+["Anidrase carbónica","","enz","glóbulos vermelhos e rim","Converte CO2 e água em ácido carbónico, e vice-versa.","Ácido carbónico"],
+["Álcool desidrogenase","ADH","enz","fígado","Transforma o etanol em acetaldeído.","Etanol"],
+["Aldeído desidrogenase","ALDH","enz","fígado","Transforma o acetaldeído em ácido acético.","Acetaldeído"],
+["Arginase","","enz","fígado","Ciclo da ureia: produz ureia.","Ureia"],
+["Xantina oxidase","","enz","fígado e intestino","Produz ácido úrico.","Ácido úrico"],
+["Acetilcolinesterase","AChE","enz","sinapses","Degrada a acetilcolina e termina o sinal nervoso.","Acetilcolina"],
+["Colina acetiltransferase","ChAT","enz","neurónios","Produz acetilcolina.","Acetilcolina"],
+["Monoamina oxidase","MAO","enz","cérebro e fígado","Degrada serotonina, dopamina e noradrenalina.","Serotonina"],
+["Tirosina hidroxilase","","enz","cérebro e suprarrenais","Passo limitante da síntese de dopamina.","Dopamina"],
+["Feniletanolamina N-metiltransferase","PNMT","enz","suprarrenais","Transforma noradrenalina em adrenalina.","Adrenalina"],
+["Triptofano hidroxilase","","enz","cérebro e intestino","Primeiro passo da síntese de serotonina.","Serotonina"],
+["Serotonina N-acetiltransferase","AANAT","enz","glândula pineal","Passo da síntese de melatonina.","Melatonina"],
+["Glutamato descarboxilase","GAD","enz","cérebro","Produz GABA a partir do glutamato.","GABA"],
+["Histidina descarboxilase","","enz","mastócitos e estômago","Produz histamina.","Histamina"],
+["Tireoperoxidase","TPO","enz","tiroide","Liga iodo à tirosina e forma as hormonas T3 e T4.","Tiroxina (T4)"],
+["Aromatase","CYP19A1","enz","ovários e tecido adiposo","Converte testosterona em estradiol.","Estradiol"],
+["11β-hidroxilase","CYP11B1","enz","suprarrenais","Passo final da síntese de cortisol.","Cortisol"],
+["Aldosterona sintase","CYP11B2","enz","suprarrenais","Produz aldosterona.","Aldosterona"],
+["HMG-CoA redutase","","enz","fígado","Passo limitante da síntese de colesterol; alvo das estatinas.","Colesterol"],
+["Ciclo-oxigenase","COX-1;COX-2","enz","muitas células","Produz prostaglandinas; a aspirina e o ibuprofeno inibem-na.","Prostaglandina E2"],
+["DNA polimerase","","enz","núcleo","Copia o DNA com base na sequência original.","Desoxirribose"],
+["RNA polimerase","","enz","núcleo","Produz RNA a partir do DNA.","Ribose"],
+["Helicase","","enz","núcleo","Abre a dupla hélice do DNA.",""],
+["DNA ligase","","enz","núcleo","Une fragmentos de DNA.",""],
+["Telomerase","","enz","células estaminais","Alonga as extremidades dos cromossomas.",""],
+["Renina","","enz","rim","Inicia o sistema renina-angiotensina que regula a tensão.",""],
+["Enzima conversora da angiotensina","ECA","enz","pulmões","Converte angiotensina I em II.",""],
+["Lisozima","","enz","lágrimas e saliva","Destrói a parede das bactérias.",""],
+["Fosfatase alcalina","ALP","enz","fígado e osso","Retira grupos fosfato; marcador em análises.",""],
+["Insulina","","hor","pâncreas (células beta)","Baixa a glicemia ao fazer as células captarem glucose. Proteína de 51 aminoácidos.",""],
+["Glucagon","","hor","pâncreas (células alfa)","Sobe a glicemia ao libertar glucose do fígado.",""],
+["Somatostatina","","hor","hipotálamo e pâncreas","Inibe a libertação de várias hormonas.",""],
+["Hormona do crescimento","GH;somatotrofina","hor","hipófise anterior","Estimula o crescimento e o metabolismo.",""],
+["Prolactina","","hor","hipófise anterior","Estimula a produção de leite.",""],
+["TSH","tirotrofina","hor","hipófise anterior","Estimula a tiroide.",""],
+["ACTH","corticotrofina","hor","hipófise anterior","Estimula as suprarrenais a produzir cortisol.",""],
+["FSH","hormona folículo-estimulante","hor","hipófise anterior","Estimula os folículos nos ovários e os espermatozoides.",""],
+["LH","hormona luteinizante","hor","hipófise anterior","Provoca a ovulação e a produção de testosterona.",""],
+["GnRH","hormona libertadora de gonadotrofinas","hor","hipotálamo","Faz a hipófise libertar FSH e LH.",""],
+["CRH","hormona libertadora de corticotrofina","hor","hipotálamo","Faz a hipófise libertar ACTH.",""],
+["Paratormona","PTH","hor","paratiroides","Sobe o cálcio no sangue.",""],
+["Calcitonina","","hor","tiroide","Baixa o cálcio no sangue.",""],
+["Eritropoietina","EPO","hor","rim","Estimula a produção de glóbulos vermelhos.",""],
+["Leptina","","hor","tecido adiposo","Sinaliza saciedade ao cérebro.",""],
+["Grelina","","hor","estômago","Estimula a fome.",""],
+["Gastrina","","hor","estômago","Estimula a produção de ácido clorídrico.","Ácido clorídrico"],
+["Secretina","","hor","intestino","Faz o pâncreas libertar bicarbonato.",""],
+["Colecistoquinina","CCK","hor","intestino","Faz a vesícula libertar bílis e dá saciedade.",""],
+["Angiotensina II","","hor","sangue","Contrai os vasos e sobe a tensão arterial.",""],
+["Péptido natriurético atrial","ANP","hor","coração","Baixa a tensão ao fazer o rim eliminar sódio.",""]
+];
+
+COMP.push(
+["Lactose","açúcar do leite","OCC1OC(OC2C(O)C(O)C(O)OC2CO)C(O)C(O)C1O","C12H22O11","bio","Açúcar do leite: uma glucose ligada a uma galactose."],
+["Ácido oleico","ómega-9","CCCCCCCCC=CCCCCCCCC(O)=O","C18H34O2","bio","Principal gordura do azeite."],
+["Teobromina","","CN1C=NC2=C1C(=O)NC(=O)N2C","C7H8N4O2","far","Estimulante suave do cacau e do chocolate; é tóxica para os cães."],
+["Capsaicina","malagueta","COC1=C(O)C=CC(CNC(=O)CCCCC=CC(C)C)=C1","C18H27NO3","far","A molécula que dá o picante às malaguetas."],
+["Alicina","alho","C=CCS(=O)SCC=C","C6H10OS2","far","Composto que se forma quando se esmaga o alho e lhe dá o cheiro."],
+["Betacaroteno","caroteno;pigmento da cenoura","CC1=C(C(CCC1)(C)C)C=CC(C)=CC=CC(C)=CC=CC=C(C)C=CC=C(C)C=CC2=C(CCCC2(C)C)C","C40H56","bio","Pigmento laranja da cenoura; o corpo transforma-o em vitamina A."]
+);
+CAT.push(
+["Sal de cozinha","sal;sal marinho;salgado","ali","tempero","Sal comum: iões de sódio e cloro. O sal iodado leva também um pouco de iodeto de potássio.","Cloreto de sódio"],
+["Sal iodado","iodo no sal","ali","tempero","Sal enriquecido com iodeto de potássio para evitar problemas da tiroide.","Iodeto de potássio"],
+["Açúcar","açúcar branco;açúcar de mesa","ali","adoçante","Sacarose extraída da cana ou da beterraba.","Sacarose"],
+["Mel","","ali","adoçante","Mistura sobretudo de frutose e glucose.","Frutose"],
+["Vinagre","","ali","tempero","Solução de cerca de 5 % de ácido acético.","Ácido acético"],
+["Leite","leite de vaca","ali","laticínio","Água, gordura, proteínas (caseína) e lactose, o açúcar do leite.","Lactose"],
+["Iogurte","","ali","laticínio","Bactérias transformam a lactose em ácido láctico, que o torna ácido.","Ácido láctico"],
+["Azeite","óleo de oliva","ali","gordura","Cerca de 70 % de ácido oleico.","Ácido oleico"],
+["Manteiga","manteiga rançosa","ali","gordura","Quando ranceia liberta ácido butanoico, de cheiro forte.","Ácido butanoico"],
+["Pipocas com manteiga","pipoca;aroma de manteiga","ali","snack","O aroma a manteiga vem do diacetilo.","Diacetilo"],
+["Pão, arroz e batata","amido;massa;cereais","ali","hidratos de carbono","Contêm amido, cadeias longas de glucose que o corpo parte na digestão.","Glucose"],
+["Café","cafeína do café","ali","bebida","O estimulante é a cafeína.","Cafeína"],
+["Chá","cafeína do chá","ali","bebida","Também contém cafeína, em menor quantidade.","Cafeína"],
+["Chocolate","cacau","ali","doce","O cacau tem teobromina, um estimulante suave.","Teobromina"],
+["Limão e laranja","citrinos;sumo de limão","ali","fruta","A acidez vem do ácido cítrico.","Ácido cítrico"],
+["Sumo de laranja","vitamina C da laranja","ali","fruta","Rico em vitamina C, que previne o escorbuto.","Vitamina C"],
+["Malagueta","piripiri;picante","ali","tempero","A sensação de ardor vem da capsaicina.","Capsaicina"],
+["Alho","","ali","tempero","O cheiro vem da alicina, formada ao esmagar o dente.","Alicina"],
+["Cenoura","caroteno","ali","legume","A cor laranja vem do betacaroteno.","Betacaroteno"],
+["Hortelã","menta;hortelã-pimenta","ali","erva aromática","O frescor vem do mentol.","Mentol"],
+["Baunilha","","ali","aroma","O aroma vem da vanilina.","Vanilina"],
+["Vinho","cerveja;bebidas alcoólicas","ali","bebida","O álcool formado na fermentação é o etanol.","Etanol"],
+["Água mineral","água potável","ali","bebida","Água com sais minerais dissolvidos.","Água"],
+["Bebida com gás","refrigerante;água com gás","ali","bebida","O gás é dióxido de carbono dissolvido; as colas levam ácido fosfórico.","Dióxido de carbono"],
+["Cola","coca-cola;refrigerante de cola","ali","bebida","A acidez vem do ácido fosfórico.","Ácido fosfórico"],
+["Fermento químico","bicarbonato;bolos","ali","culinária","O bicarbonato liberta CO2 e faz o bolo crescer.","Bicarbonato de sódio"],
+["Ovos","casca do ovo","ali","proteína","A casca é quase toda carbonato de cálcio.","Carbonato de cálcio"],
+["Carne e peixe","proteínas","ali","proteína","Proteínas formadas por aminoácidos como a glicina.","Glicina"],
+["Espinafre","ruibarbo","ali","legume","Contém ácido oxálico, que dificulta a absorção do cálcio.","Ácido oxálico"],
+["Caldos e molho de soja","glutamato;umami","ali","tempero","O sabor umami vem do glutamato.","Ácido glutâmico"],
+["Fruta madura","banana;maçã","ali","fruta","Liberta eteno, que acelera o amadurecimento das frutas vizinhas.","Eteno"]
+);
+const ALLOY=[ // [nome, aliases, usos, [[elemento, fração]]]
+["Aço","aço carbono;aço de construção","Estruturas de edifícios e pontes, carris, carroçarias e ferramentas. Ferro com cerca de 0,2 % a 2 % de carbono.",[["Fe",.97],["C",.03]]],
+["Ferro fundido","ferro gusa","Panelas, tampas de esgoto, blocos de motor e canalizações.",[["Fe",.93],["C",.04],["Si",.03]]],
+["Aço inoxidável","inox","Talheres, panelas, bancadas, equipamento hospitalar e indústria alimentar. O crómio protege-o da ferrugem.",[["Fe",.72],["Cr",.18],["Ni",.1]]],
+["Inconel","superliga de níquel","Turbinas e motores a jato, reatores e escapes de alta temperatura.",[["Ni",.72],["Cr",.17],["Fe",.11]]],
+["Invar","","Relógios e instrumentos de precisão: quase não dilata com o calor.",[["Fe",.64],["Ni",.36]]],
+["Alnico","ímanes","Ímanes permanentes, microfones e guitarras elétricas.",[["Fe",.5],["Al",.1],["Ni",.2],["Co",.2]]],
+["Latão","","Torneiras, fechaduras, instrumentos musicais e munições.",[["Cu",.65],["Zn",.35]]],
+["Bronze","","Sinos, estátuas, rolamentos e hélices de barcos.",[["Cu",.88],["Sn",.12]]],
+["Cuproníquel","moedas;liga de moedas","Moedas, tubagens de navios e permutadores de calor.",[["Cu",.75],["Ni",.25]]],
+["Duralumínio","liga de alumínio;alumínio de aviação","Fuselagens de aviões, bicicletas e estruturas leves.",[["Al",.95],["Cu",.04],["Mg",.01]]],
+["Liga de magnésio","","Rodas de carros, caixas de portáteis e peças aeronáuticas.",[["Mg",.9],["Al",.09],["Zn",.01]]],
+["Zamak","liga de zinco","Puxadores, fechos, brinquedos e peças injetadas.",[["Zn",.95],["Al",.04],["Cu",.01]]],
+["Solda","solda de estanho;solda sem chumbo","Liga circuitos eletrónicos. A versão moderna não tem chumbo.",[["Sn",.96],["Ag",.03],["Cu",.01]]],
+["Peltre","","Loiça decorativa, canecas e objetos de mesa.",[["Sn",.9],["Sb",.07],["Cu",.03]]],
+["Titânio Ti-6Al-4V","liga de titânio","Próteses de ancas e implantes dentários, aviões e quadros de bicicletas.",[["Ti",.9],["Al",.06],["V",.04]]],
+["Nitinol","níquel-titânio","Arames de aparelhos dentários, stents e armações de óculos: volta à forma original.",[["Ni",.5],["Ti",.5]]],
+["Nicrómio","resistência elétrica","Resistências de torradeiras, secadores e fornos.",[["Ni",.8],["Cr",.2]]],
+["Ouro de 18 quilates","ouro 750;ouro","Joias e alianças; 75 % de ouro, o resto reforça a dureza.",[["Au",.75],["Ag",.125],["Cu",.125]]],
+["Ouro branco","","Joias; ouro com paládio para ficar prateado.",[["Au",.75],["Pd",.25]]],
+["Prata de lei","prata 925","Joias e talheres; 92,5 % de prata e 7,5 % de cobre.",[["Ag",.925],["Cu",.075]]],
+["Amálgama dentária","obturações","Obturações dentárias antigas; mistura de mercúrio com prata e estanho.",[["Hg",.5],["Ag",.35],["Sn",.15]]]
+];
+
+/* ===== química: SMILES, fórmulas, layout 2D ===== */
+const ZOF={};SYM.forEach((s,i)=>ZOF[s]=i+1);
+const VAL={B:[3],C:[4],N:[3,5],O:[2],P:[3,5],S:[2,4,6],F:[1],Cl:[1],Br:[1],I:[1]};
+const VE={H:1,B:3,C:4,N:5,O:6,F:7,Si:4,P:5,S:6,Cl:7,Br:7,I:7,Al:3,Mn:7,Ti:4,Ar:8};
+const COV={H:.31,B:.84,C:.76,N:.71,O:.66,F:.57,Si:1.11,P:1.07,S:1.05,Cl:1.02,Br:1.2,I:1.39,Na:1.66,K:2.03,Ca:1.76,Mg:1.41,Al:1.21,Fe:1.32,Cu:1.32,Zn:1.22,Ag:1.45,Li:1.28,Mn:1.39,Ti:1.6,Ar:1.06,Sn:1.39,Pb:1.46,Hg:1.32,Cr:1.39,Ni:1.24,Au:1.36};
+const VDW={H:1.2,C:1.7,N:1.55,O:1.52,F:1.47,Cl:1.75,S:1.8,P:1.8,Br:1.85,I:1.98,Si:2.1,Na:2.27,K:2.75,Ca:2.31,Mg:1.73,Al:1.84,Ar:1.88,Fe:2.0,Cu:1.4,Zn:1.39,Ag:1.72,Mn:2.0,Ti:2.1};
+const cov=e=>COV[e]??1.3, vdw=e=>VDW[e]??2.0;
+const CPK={H:"#f2f4f7",C:"#4a5560",N:"#3d6bf0",O:"#e8453c",F:"#7bd88f",Cl:"#34b84f",Br:"#a53a24",I:"#8a3fc4",S:"#e5c02a",P:"#f08a24",Si:"#c9a77c",Na:"#a766e6",K:"#8f55c9",Ca:"#4fae6b",Mg:"#7bc96a",Al:"#b8a9a9",Fe:"#d2742c",Cu:"#c97a47",Zn:"#7c8aa6",Ag:"#c8ccd2",Au:"#e8b923",Mn:"#9a66b3",Ti:"#9aa4b0",Ar:"#7fd4e0",Li:"#c06cf0",Sn:"#8f9aa8",Pb:"#5d6570",Hg:"#b5b9c4",Cr:"#8a9fc2",Ni:"#6fae7a"};
+const elColor=e=>CPK[e]||(CT[ZOF[e]]?CT[ZOF[e]].c:"#999");
+const NUC={O:"#e0483e",N:"#4a7cf0",S:"#b89200",Cl:"#2fae4a",Br:"#b04a2f",F:"#2f9d6a",P:"#d57300",I:"#8a3fc4"};
+
+function parseSmiles(smi){
+ const atoms=[],bonds=[];let prev=null,stack=[],ring={},pend=1;
+ const add=(el,h,q,br)=>{const i=atoms.length;atoms.push({el,h,q,br,i});if(prev!=null)bonds.push({a:prev,b:i,o:pend});pend=1;prev=i;};
+ for(let i=0;i<smi.length;){
+  const c=smi[i];
+  if(c==="["){const j=smi.indexOf("]",i);const m=/^(\d*)([A-Z][a-z]?)(?:H(\d*))?([+-]+\d*)?$/.exec(smi.slice(i+1,j));if(!m)throw new Error("SMILES: "+smi);
+   let q=0;if(m[4]){const sg=m[4][0]==="+"?1:-1,d=m[4].match(/\d+/);q=d?sg*+d[0]:sg*m[4].length;}
+   add(m[2],m[3]===undefined?0:(m[3]===""?1:+m[3]),q,true);i=j+1;}
+  else if(smi.startsWith("Cl",i)||smi.startsWith("Br",i)){add(smi.substr(i,2),0,0,false);i+=2;}
+  else if("BCNOPSFI".includes(c)){add(c,0,0,false);i++;}
+  else if(c==="="){pend=2;i++}else if(c==="#"){pend=3;i++}else if(c==="-"){pend=1;i++}
+  else if(c==="("){stack.push(prev);i++}else if(c===")"){prev=stack.pop();i++}
+  else if(c==="."){prev=null;i++}
+  else if(/\d/.test(c)){if(ring[c]){bonds.push({a:ring[c].a,b:prev,o:Math.max(ring[c].o,pend)});delete ring[c]}else ring[c]={a:prev,o:pend};pend=1;i++}
+  else throw new Error("SMILES char "+c+" em "+smi);
+ }
+ const sum=atoms.map(()=>0);bonds.forEach(b=>{sum[b.a]+=b.o;sum[b.b]+=b.o});
+ atoms.forEach(a=>{if(!a.br){const v=VAL[a.el];if(v){const f=v.find(x=>x>=sum[a.i]);a.h=f==null?0:f-sum[a.i];}}});
+ const par=atoms.map((_,i)=>i),find=x=>par[x]===x?x:(par[x]=find(par[x]));
+ bonds.forEach(b=>par[find(b.a)]=find(b.b));
+ const g={};atoms.forEach(a=>(g[find(a.i)]=g[find(a.i)]||[]).push(a.i));
+ const comps=Object.values(g);
+ const counts={};atoms.forEach(a=>{counts[a.el]=(counts[a.el]||0)+1;if(a.h)counts.H=(counts.H||0)+a.h});
+ return{atoms,bonds,comps,counts,smi};
+}
+const keyOf=c=>Object.keys(c).sort().map(k=>k+c[k]).join("");
+function parseFormula(f){ // C2H4(OH)2 -> contagens
+ const st=[{}];const re=/([A-Z][a-z]?)(\d*)|\(|\)(\d*)/g;let m;
+ while((m=re.exec(f))){
+  if(m[0]==="(")st.push({});
+  else if(m[0][0]===")"){const t=st.pop(),n=+(m[3]||1),top=st[st.length-1];for(const k in t)top[k]=(top[k]||0)+t[k]*n;}
+  else{const top=st[st.length-1];top[m[1]]=(top[m[1]]||0)+(+(m[2]||1));}
+ }
+ return st[0];
+}
+const subs=f=>f.replace(/(\d+)/g,"<sub>$1</sub>");
+function hill(c){const ks=Object.keys(c);const hasC=c.C!=null;
+ ks.sort((a,b)=>{if(hasC){if(a==="C")return-1;if(b==="C")return 1;if(a==="H")return-1;if(b==="H")return 1}return a<b?-1:1});
+ return ks.map(k=>k+(c[k]>1?c[k]:"")).join("");}
+const MOLS={};
+const getMol=s=>MOLS[s]||(MOLS[s]=parseSmiles(s));
+const netQ=(mol,c)=>c.reduce((s,i)=>s+mol.atoms[i].q,0);
+function orderComps(mol){
+ const cs=mol.comps;if(cs.length<2)return cs.slice();
+ const cat=cs.filter(c=>netQ(mol,c)>0),an=cs.filter(c=>netQ(mol,c)<0),ne=cs.filter(c=>netQ(mol,c)===0);
+ if(!cat.length||!an.length)return cs.slice();
+ const big=cat.length>=an.length?cat:an,sm=big===cat?an:cat,out=[];
+ let i=0;for(;i<big.length;i++){out.push(big[i]);if(i<sm.length)out.push(sm[i])}
+ for(let j=big.length;j<sm.length;j++)out.push(sm[j]);
+ return out.concat(ne);
+}
+function bondSummary(mol){
+ const m={};mol.bonds.forEach(b=>{const x=[mol.atoms[b.a].el,mol.atoms[b.b].el].sort((p,q)=>p==="C"?-1:q==="C"?1:p<q?-1:1);
+  const k=x[0]+["","–","=","≡"][b.o]+x[1];m[k]=(m[k]||0)+1});
+ mol.atoms.forEach(a=>{if(a.h){const k=a.el+"–H";m[k]=(m[k]||0)+a.h}});
+ return Object.entries(m);
+}
+function bondKind(mol){
+ const ion=mol.comps.length>1&&mol.atoms.some(a=>a.q>0)&&mol.atoms.some(a=>a.q<0);
+ const cv=mol.bonds.length>0||mol.atoms.some(a=>a.h);
+ return ion?(cv?"iónica e covalente":"iónica"):"covalente";
+}
+function seeded(s){return()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296}}
+
+/* ---- layout 2D (fórmula de estrutura) ---- */
+function graph2D(mol,comp){
+ const hasC=comp.some(i=>mol.atoms[i].el==="C");
+ const heavy=comp.length;
+ const explicit=!hasC||heavy===1;
+ const idx={},nodes=[],edges=[];
+ comp.forEach(i=>{const a=mol.atoms[i];idx[i]=nodes.length;nodes.push({el:a.el,q:a.q,h:explicit?0:a.h})});
+ mol.bonds.forEach(b=>{if(idx[b.a]!=null&&idx[b.b]!=null)edges.push({a:idx[b.a],b:idx[b.b],o:b.o})});
+ if(explicit)comp.forEach(i=>{for(let k=0;k<mol.atoms[i].h;k++){nodes.push({el:"H",q:0,h:0});edges.push({a:idx[i],b:nodes.length-1,o:1})}});
+ const deg=nodes.map(()=>0);edges.forEach(e=>{deg[e.a]++;deg[e.b]++});
+ nodes.forEach((n,i)=>{n.deg=deg[i];n.label=n.el!=="C"||heavy<=3||deg[i]<=1||n.q!==0});
+ return{nodes,edges,explicit};
+}
+function ringSize(adj,a,c,b){
+ const d={[a]:0},q=[a];
+ while(q.length){const x=q.shift();if(x===b)return d[x]+2;adj[x].forEach(y=>{if(y!==c&&d[y]==null){d[y]=d[x]+1;q.push(y)}})}
+ return Infinity;
+}
+function force2D(g){
+ const n=g.nodes.length;if(n===1)return[[0,0]];
+ const adj=g.nodes.map(()=>[]),ord={};g.edges.forEach(e=>{adj[e.a].push(e.b);adj[e.b].push(e.a);ord[e.a+"_"+e.b]=ord[e.b+"_"+e.a]=e.o});
+ const adjset=adj.map(a=>new Set(a));
+ const trip=[]; // [centro,a,b,theta|null(dinâmico),k]
+ adj.forEach((nb,c)=>{const k=nb.length;if(k<2)return;
+  let sumO=0;nb.forEach(x=>sumO+=ord[c+"_"+x]);
+  const el=g.nodes[c].el;
+  for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+   let th=null;
+   if(k===2){if(sumO>=4)th=180;else{const rs=ringSize(adj,nb[i],c,nb[j]);th=rs<=8?180-360/rs:(g.explicit&&(el==="O"||el==="S")&&sumO===2?105:120)}}
+   else if(k===3){const rs=ringSize(adj,nb[i],c,nb[j]);th=rs<=8?180-360/rs:120}
+   trip.push([c,nb[i],nb[j],th]);
+  }});
+ const dist=(p,a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);
+ const cross=(p)=>{let c=0;const E=g.edges;for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const e=E[i],f=E[j];
+  if(e.a===f.a||e.a===f.b||e.b===f.a||e.b===f.b)continue;
+  const A=p[e.a],B=p[e.b],C=p[f.a],D=p[f.b];
+  const s=(P,Q,R)=>(Q[0]-P[0])*(R[1]-P[1])-(Q[1]-P[1])*(R[0]-P[0]);
+  if(s(A,B,C)*s(A,B,D)<0&&s(C,D,A)*s(C,D,B)<0)c++}return c};
+ const target=(p,t)=>{let th=t[3];
+  if(th==null){const c=t[0],nb=adj[c],k=nb.length;const ang=nb.map(x=>({x,a:Math.atan2(p[x][1]-p[c][1],p[x][0]-p[c][0])})).sort((u,v)=>u.a-v.a);
+   const r1=ang.findIndex(o=>o.x===t[1]),r2=ang.findIndex(o=>o.x===t[2]);let r=Math.abs(r1-r2);r=Math.min(r,k-r);th=Math.min(180,r*360/k)}
+  return 2*Math.sin(th*Math.PI/360)};
+ let best=null,bestE=1e9;
+ for(let s=0;s<7;s++){
+  const rnd=seeded(11+s*97+n),p=[];
+  for(let i=0;i<n;i++){const a=2*Math.PI*i/n+rnd()*.8,r=Math.sqrt(n)*.45+rnd()*.3;p.push([Math.cos(a)*r,Math.sin(a)*r])}
+  const IT=420;
+  for(let it=0;it<IT;it++){
+   const st=.16*(1-it/IT)+.015,f=p.map(()=>[0,0]);
+   const push=(a,b,d0,k)=>{const dx=p[b][0]-p[a][0],dy=p[b][1]-p[a][1],d=Math.hypot(dx,dy)||1e-6,m=k*(d-d0)/d;f[a][0]+=dx*m;f[a][1]+=dy*m;f[b][0]-=dx*m;f[b][1]-=dy*m};
+   g.edges.forEach(e=>push(e.a,e.b,1,1));
+   trip.forEach(t=>push(t[1],t[2],target(p,t),.7));
+   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(!adjset[i].has(j)){const d=dist(p,i,j);if(d<1.9)push(i,j,1.9,.22)}
+   for(let i=0;i<n;i++){p[i][0]+=Math.max(-.25,Math.min(.25,f[i][0]*st*2));p[i][1]+=Math.max(-.25,Math.min(.25,f[i][1]*st*2))}
+  }
+  let E=0;g.edges.forEach(e=>E+=(dist(p,e.a,e.b)-1)**2);trip.forEach(t=>E+=.5*(dist(p,t[1],t[2])-target(p,t))**2);
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const d=dist(p,i,j);if(d<1.4)E+=(1.4-d)**2*3}
+  E+=cross(p)*8;
+  if(E<bestE){bestE=E;best=p.map(q=>q.slice())}
+ }
+ // centra e roda para o maior eixo ficar na horizontal
+ const cx=best.reduce((s,q)=>s+q[0],0)/n,cy=best.reduce((s,q)=>s+q[1],0)/n;
+ best.forEach(q=>{q[0]-=cx;q[1]-=cy});
+ let sxx=0,syy=0,sxy=0;best.forEach(q=>{sxx+=q[0]*q[0];syy+=q[1]*q[1];sxy+=q[0]*q[1]});
+ const th=.5*Math.atan2(2*sxy,sxx-syy),c=Math.cos(-th),s=Math.sin(-th);
+ return best.map(q=>[q[0]*c-q[1]*s,q[0]*s+q[1]*c]);
+}
+const L2={};
+function mol2D(mol,ci){const key=mol.smi+"#"+ci;if(L2[key])return L2[key];
+ const g=graph2D(mol,mol.comps[ci]);const p=force2D(g);g.nodes.forEach((n,i)=>{n.x=p[i][0];n.y=p[i][1]});return L2[key]=g;}
+
+function svg2D(mol,o={}){
+ const L=o.L||54,fs=o.fs||22,pad=o.pad||20;
+ const order=orderComps(mol).map(c=>mol.comps.indexOf(c));
+ const parts=[];let cursor=0,minY=1e9,maxY=-1e9;let out="";const links=[];
+ const lab=(n,left)=>{ // geometria do rótulo
+  const sw=fs*(n.el.length===1?.68:1.1);const hn=n.h;let hw=0;
+  if(hn>0)hw=fs*.7+(hn>1?fs*.45:0);
+  const cw=n.q?fs*(Math.abs(n.q)>1?.95:.6):0;
+  return{sw,hw,cw,eL:sw/2+(left?hw:0),eR:sw/2+(left?0:hw)+cw};};
+ order.forEach((ci,k)=>{
+  const g=mol2D(mol,ci);const N=g.nodes.map(n=>Object.assign({},n,{X:n.x*L,Y:n.y*L}));
+  g.edges.forEach(e=>{});
+  N.forEach((n,i)=>{let sd=0;g.edges.forEach(e=>{if(e.a===i)sd+=N[e.b].X-n.X;if(e.b===i)sd+=N[e.a].X-n.X});n.left=n.h>0&&sd>L*.3;n.G=n.label?lab(n,n.left):{eL:0,eR:0}});
+  let x0=1e9,x1=-1e9;N.forEach(n=>{x0=Math.min(x0,n.X-Math.max(n.G.eL,fs*.5));x1=Math.max(x1,n.X+Math.max(n.G.eR,fs*.5));minY=Math.min(minY,n.Y-fs);maxY=Math.max(maxY,n.Y+fs)});
+  const q=netQ(mol,mol.comps[ci]),poly=N.length>1&&q!==0;
+  const gap=k?(poly||parts[k-1].poly?L*.9+30:L*.9+14):0;
+  if(k)cursor+=gap;
+  const dx=cursor-x0;N.forEach(n=>n.X+=dx);
+  parts.push({N,g,x0:x0+dx,x1:x1+dx,q,poly});cursor=x1+dx;
+ });
+ const cutR=(n,ux,uy)=>{if(!n.label)return 0;const tx=ux>0?n.G.eR/ux:ux<0?n.G.eL/-ux:1e9,ty=fs*.62/(Math.abs(uy)||1e-9);return Math.min(tx,ty)+3};
+ parts.forEach((P,k)=>{
+  const{N,g}=P;
+  g.edges.forEach(e=>{const A=N[e.a],B=N[e.b];let ux=B.X-A.X,uy=B.Y-A.Y;const d=Math.hypot(ux,uy)||1;ux/=d;uy/=d;
+   const c1=cutR(A,ux,uy),c2=cutR(B,-ux,-uy);if(c1+c2>=d-2)return;
+   const nx=-uy,ny=ux,offs=e.o===1?[0]:e.o===2?[-3.4,3.4]:[-5.2,0,5.2];
+   offs.forEach(f=>{out+=`<line x1="${(A.X+ux*c1+nx*f).toFixed(1)}" y1="${(A.Y+uy*c1+ny*f).toFixed(1)}" x2="${(B.X-ux*c2+nx*f).toFixed(1)}" y2="${(B.Y-uy*c2+ny*f).toFixed(1)}" class="b"/>`})});
+  N.forEach(n=>{if(!n.label)return;
+   const col=NUC[n.el]||"var(--ink)";
+   out+=`<text x="${n.X.toFixed(1)}" y="${n.Y.toFixed(1)}" dy=".35em" text-anchor="middle" fill="${col}">${n.el}</text>`;
+   if(n.h>0){const sx=n.left?n.X-n.G.sw/2:n.X+n.G.sw/2;
+    out+=`<text x="${sx.toFixed(1)}" y="${n.Y.toFixed(1)}" dy=".35em" text-anchor="${n.left?"end":"start"}" fill="${NUC.H||"var(--ink)"}" style="fill:var(--ink)">H${n.h>1?`<tspan font-size="${(fs*.64).toFixed(1)}" dy="${(fs*.28).toFixed(1)}">${n.h}</tspan>`:""}</text>`}
+   if(n.q){const qs=(Math.abs(n.q)>1?Math.abs(n.q):"")+(n.q>0?"+":"−");
+    out+=`<text x="${(n.X+n.G.eR-n.G.cw+2).toFixed(1)}" y="${(n.Y-fs*.42).toFixed(1)}" text-anchor="start" font-size="${(fs*.62).toFixed(1)}" style="fill:var(--ink)">${qs}</text>`}
+  });
+  if(P.poly){const y0=Math.min(...N.map(n=>n.Y))-fs*.95,y1=Math.max(...N.map(n=>n.Y))+fs*.95,xa=P.x0-8,xb=P.x1+8,t=7;
+   out+=`<path class="br" d="M${xa+t} ${y0}H${xa}V${y1}H${xa+t}M${xb-t} ${y0}H${xb}V${y1}H${xb-t}"/>`;
+   const qs=(Math.abs(P.q)>1?Math.abs(P.q):"")+(P.q>0?"+":"−");
+   out+=`<text x="${xb+4}" y="${y0+4}" font-size="${(fs*.7).toFixed(1)}" style="fill:var(--ink)">${qs}</text>`}
+  if(k){const Q=parts[k-1];if(Q.q*P.q<0){const yy=(Q.N.reduce((s,n)=>s+n.Y,0)/Q.N.length+N.reduce((s,n)=>s+n.Y,0)/N.length)/2;
+   links.push(`<line x1="${(Q.x1+(Q.poly?12:4)).toFixed(1)}" y1="${yy.toFixed(1)}" x2="${(P.x0-(P.poly?12:4)).toFixed(1)}" y2="${yy.toFixed(1)}" class="ion"/>`)}}
+ });
+ const W=cursor,x00=parts[0].x0,H=maxY-minY;
+ const vb=[x00-pad-10,minY-pad,W-x00+2*pad+20,H+2*pad];
+ return`<svg class="s2d" viewBox="${vb.map(v=>v.toFixed(0)).join(" ")}" role="img" aria-label="Fórmula de estrutura" font-size="${fs}">${out}${links.join("")}</svg>`;
+}
+
+/* ===== geometria 3D (VSEPR por forças) ===== */
+function geom3D(mol,ci){
+ const key=mol.smi+"#"+ci;if(G3[key])return G3[key];
+ const comp=mol.comps[ci],idx={},nodes=[],edges=[];
+ comp.forEach(i=>{const a=mol.atoms[i];idx[i]=nodes.length;nodes.push({el:a.el,q:a.q})});
+ mol.bonds.forEach(b=>{if(idx[b.a]!=null&&idx[b.b]!=null)edges.push({a:idx[b.a],b:idx[b.b],o:b.o})});
+ comp.forEach(i=>{for(let k=0;k<mol.atoms[i].h;k++){nodes.push({el:"H",q:0});edges.push({a:idx[i],b:nodes.length-1,o:1})}});
+ const n=nodes.length;
+ if(n===1){return G3[key]={nodes:[{el:nodes[0].el,q:nodes[0].q,x:0,y:0,z:0}],edges:[]}}
+ const adj=nodes.map(()=>[]),ord={};edges.forEach(e=>{adj[e.a].push(e.b);adj[e.b].push(e.a);ord[e.a+"_"+e.b]=ord[e.b+"_"+e.a]=e.o});
+ const adjset=adj.map(a=>new Set(a));
+ const BL=(a,b,o)=>(cov(nodes[a].el)+cov(nodes[b].el))*[1,1,.92,.86][o];
+ const trip=[],planar=[];
+ adj.forEach((nb,c)=>{const k=nb.length;if(k<2)return;
+  let sumO=0;nb.forEach(x=>sumO+=ord[c+"_"+x]);
+  const nd=nodes[c],ve=VE[nd.el];
+  const lp=ve==null?0:Math.max(0,Math.round((ve-nd.q-sumO)/2));
+  let th;
+  if(k===2&&sumO>=4)th=180;else{const st=k+lp;th=st<=2?180:st===3?(lp===1?118:120):st===4?(lp===0?109.5:lp===1?107:104.5):st===5?100:90}
+  for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){const la=BL(c,nb[i],ord[c+"_"+nb[i]]),lb=BL(c,nb[j],ord[c+"_"+nb[j]]);
+   const t=th*Math.PI/180;trip.push([nb[i],nb[j],Math.sqrt(la*la+lb*lb-2*la*lb*Math.cos(t))])}
+ });
+ edges.forEach(e=>{if(e.o===2&&adj[e.a].length>1&&adj[e.b].length>1){
+  const A=adj[e.a].filter(x=>x!==e.b),B=adj[e.b].filter(x=>x!==e.a),r=BL(e.a,e.b,2);
+  A.forEach(a=>B.forEach(b=>{const la=BL(e.a,a,1),lb=BL(e.b,b,1),s=r+.5*(la+lb),h=.866*(la-lb),h2=.866*(la+lb);
+   planar.push([a,b,Math.sqrt(s*s+h*h),Math.sqrt(s*s+h2*h2)])}));}});
+ const dist=(p,a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1],p[a][2]-p[b][2]);
+ let best=null,bestE=1e18;
+ const R=n>30?2:3;
+ for(let s=0;s<R;s++){
+  const rnd=seeded(7+s*131+n),p=[],sz=Math.cbrt(n)*1.6+1;
+  for(let i=0;i<n;i++)p.push([(rnd()-.5)*sz,(rnd()-.5)*sz,(rnd()-.5)*sz]);
+  const IT=900;
+  for(let it=0;it<IT;it++){
+   const st=.12*(1-it/IT)+.02,f=p.map(()=>[0,0,0]);
+   const push=(a,b,d0,k)=>{const dx=p[b][0]-p[a][0],dy=p[b][1]-p[a][1],dz=p[b][2]-p[a][2],d=Math.hypot(dx,dy,dz)||1e-6,m=k*(d-d0)/d;
+    f[a][0]+=dx*m;f[a][1]+=dy*m;f[a][2]+=dz*m;f[b][0]-=dx*m;f[b][1]-=dy*m;f[b][2]-=dz*m};
+   edges.forEach(e=>push(e.a,e.b,BL(e.a,e.b,e.o),1));
+   trip.forEach(t=>push(t[0],t[1],t[2],.6));
+   planar.forEach(t=>{const d=dist(p,t[0],t[1]);push(t[0],t[1],Math.abs(d-t[2])<Math.abs(d-t[3])?t[2]:t[3],.35)});
+   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(!adjset[i].has(j)){const m=(cov(nodes[i].el)+cov(nodes[j].el))*1.3+.55,d=dist(p,i,j);if(d<m)push(i,j,m,.12)}
+   for(let i=0;i<n;i++)for(let k=0;k<3;k++)p[i][k]+=Math.max(-.2,Math.min(.2,f[i][k]*st*2));
+  }
+  let E=0;edges.forEach(e=>E+=(dist(p,e.a,e.b)-BL(e.a,e.b,e.o))**2);trip.forEach(t=>E+=.6*(dist(p,t[0],t[1])-t[2])**2);
+  planar.forEach(t=>{const d=dist(p,t[0],t[1]);E+=.35*Math.min((d-t[2])**2,(d-t[3])**2)});
+  if(E<bestE){bestE=E;best=p.map(q=>q.slice())}
+ }
+ const c=[0,1,2].map(k=>best.reduce((s,q)=>s+q[k],0)/n);
+ best.forEach(q=>{q[0]-=c[0];q[1]-=c[1];q[2]-=c[2]});
+ // eixo maior ao longo de x (PCA simples por iteração de potência)
+ let v=[1,.3,.1];for(let it=0;it<30;it++){const w=[0,0,0];best.forEach(q=>{const d=q[0]*v[0]+q[1]*v[1]+q[2]*v[2];w[0]+=q[0]*d;w[1]+=q[1]*d;w[2]+=q[2]*d});const m=Math.hypot(...w)||1;v=w.map(x=>x/m)}
+ return G3[key]={nodes:nodes.map((nd,i)=>({el:nd.el,q:nd.q,x:best[i][0],y:best[i][1],z:best[i][2]})),edges,axis:v};
+}
+const G3={};
+
+/* ===== cenas three.js ===== */
+const SPH=()=>SPH.g||(SPH.g=new THREE.SphereGeometry(1,28,18));
+const CYL=()=>CYL.g||(CYL.g=new THREE.CylinderGeometry(1,1,1,14,1,true));
+const matCache={};
+const mat=(hex,o={})=>{const k=hex+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial(Object.assign({color:hex,roughness:.38,metalness:.08},o)))};
+function sphere(el,r,pos,color){const m=new THREE.Mesh(SPH(),mat(color||elColor(el)));m.scale.setScalar(r);m.position.set(pos[0],pos[1],pos[2]);return m}
+function stick(A,B,r,hex,parent){
+ const a=new THREE.Vector3(...A),b=new THREE.Vector3(...B),d=b.clone().sub(a),len=d.length();
+ const m=new THREE.Mesh(CYL(),mat(hex));m.scale.set(r,len,r);m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(m);return m}
+function dashed(A,B,parent,hex){
+ const a=new THREE.Vector3(...A),b=new THREE.Vector3(...B),d=b.clone().sub(a),len=d.length(),u=d.clone().normalize(),N=Math.max(3,Math.round(len/.28));
+ for(let i=0;i<N;i++){const s=new THREE.Mesh(SPH(),mat(hex||"#8a98a8"));s.scale.setScalar(.06);s.position.copy(a).add(u.clone().multiplyScalar(len*(i+.5)/N));parent.add(s)}}
+function molGroup(g,style){ // g = geom3D
+ const grp=new THREE.Group(),fill=style==="fill";
+ g.nodes.forEach(n=>grp.add(sphere(n.el,vdw(n.el)*(fill?.82:.28),[n.x,n.y,n.z])));
+ if(!fill)g.edges.forEach(e=>{
+  const A=g.nodes[e.a],B=g.nodes[e.b],a=[A.x,A.y,A.z],b=[B.x,B.y,B.z];
+  if(e.o===1){stick(a,b,.09,"#aeb7c2",grp);return}
+  const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+  let ref=null;g.edges.forEach(f=>{if(ref)return;if(f.a===e.a&&f.b!==e.b)ref=g.nodes[f.b];else if(f.b===e.a&&f.a!==e.b)ref=g.nodes[f.a];else if(f.a===e.b&&f.b!==e.a)ref=g.nodes[f.b];else if(f.b===e.b&&f.a!==e.a)ref=g.nodes[f.a]});
+  let perp=ref?new THREE.Vector3(ref.x-a[0],ref.y-a[1],ref.z-a[2]).cross(d):new THREE.Vector3(0,0,1).cross(d);
+  if(perp.length()<.05)perp=new THREE.Vector3(1,0,0).cross(d);if(perp.length()<.05)perp=new THREE.Vector3(0,1,0).cross(d);
+  perp.normalize();
+  const offs=e.o===2?[-.1,.1]:[-.17,0,.17];
+  offs.forEach(f=>stick([a[0]+perp.x*f,a[1]+perp.y*f,a[2]+perp.z*f],[b[0]+perp.x*f,b[1]+perp.y*f,b[2]+perp.z*f],e.o===2?.06:.055,"#aeb7c2",grp));
+ });
+ return grp;
+}
+function extentX(g,fill){let a=1e9,b=-1e9;g.nodes.forEach(n=>{const r=vdw(n.el)*(fill?.82:.28);a=Math.min(a,n.x-r);b=Math.max(b,n.x+r)});return[a,b]}
+function sceneMolecule(mol,style){
+ const root=new THREE.Group(),order=orderComps(mol).map(c=>mol.comps.indexOf(c)),fill=style==="fill";
+ let cursor=0,prev=null;const placed=[];
+ order.forEach((ci,k)=>{
+  const g=geom3D(mol,ci),[x0,x1]=extentX(g,fill);const grp=molGroup(g,style);
+  const gap=k?(fill?.1:.9):0;const off=k?cursor+gap-x0:-x0;grp.position.x=off;root.add(grp);cursor=off+x1;
+  const q=netQ(mol,mol.comps[ci]);
+  if(prev&&prev.q*q<0&&!fill){ // ligação iónica tracejada
+   const pa=prev.g.nodes.filter(n=>n.q!==0).sort((a,b)=>b.x-a.x)[0]||prev.g.nodes[0],pb=g.nodes.filter(n=>n.q!==0).sort((a,b)=>a.x-b.x)[0]||g.nodes[0];
+   dashed([pa.x+prev.off,pa.y,pa.z],[pb.x+off,pb.y,pb.z],root);}
+  prev={q,g,off};
+ });
+ const bb=new THREE.Box3().setFromObject(root),c=bb.getCenter(new THREE.Vector3());root.children.forEach(ch=>ch.position.sub(c));
+ return{root,radius:bb.getSize(new THREE.Vector3()).length()/2+.6};
+}
+const IONR={Na:1.02,K:1.38,Li:.76,Mg:.72,Ca:1.0,Ag:1.15,Cl:1.81,F:1.33,Br:1.96,I:2.2,O:1.4};
+function latticeIonic(mol){
+ const A=mol.atoms[0],B=mol.atoms[1];const cat=A.q>0?A:B,an=A.q>0?B:A;
+ const a=1.6,k=a/(IONR[cat.el]+IONR[an.el])*.93,root=new THREE.Group();
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let l=0;l<4;l++){const isC=(i+j+l)%2===0,el=isC?cat.el:an.el;
+  root.add(sphere(el,IONR[el]*k,[(i-1.5)*a,(j-1.5)*a,(l-1.5)*a]))}
+ return{root,radius:a*3.2};
+}
+function latticeMetal(parts){ // parts: [[el,fração]]
+ const root=new THREE.Group(),rnd=seeded(5);const pts=[];
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let l=0;l<4;l++)if((i+j+l)%2===0)pts.push([i,j,l]);
+ const total=pts.length,list=[];let acc=0;
+ parts.forEach(([el,f],pi)=>{const c=pi===parts.length-1?total-list.length:Math.max(1,Math.round(f*total));for(let i=0;i<c&&list.length<total;i++)list.push(el)});
+ while(list.length<total)list.push(parts[0][0]);
+ for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ const rAvg=parts.reduce((s,[e,f])=>s+cov(e)*f,0)*.5,h=rAvg*2*1.03/Math.SQRT2;
+ pts.forEach((p,i)=>root.add(sphere(list[i],cov(list[i])*.5,[(p[0]-1.5)*h,(p[1]-1.5)*h,(p[2]-1.5)*h])));
+ const sea=[];const ext=h*1.9;
+ for(let i=0;i<70;i++){const s=new THREE.Mesh(SPH(),new THREE.MeshBasicMaterial({color:"#62b4ff"}));s.scale.setScalar(.075);
+  const b=[(rnd()-.5)*2*ext,(rnd()-.5)*2*ext,(rnd()-.5)*2*ext];s.userData={b,ph:rnd()*6.28};s.position.set(...b);root.add(s);sea.push(s)}
+ return{root,radius:ext*1.9,onFrame:t=>sea.forEach(s=>{const d=s.userData;s.position.set(d.b[0]+Math.sin(t*1.3+d.ph)*.35,d.b[1]+Math.cos(t*1.1+d.ph*2)*.35,d.b[2]+Math.sin(t*.9+d.ph*3)*.35)})};
+}
+function sceneMixture(list,style){ // list: [[smi,n]]
+ const root=new THREE.Group(),rnd=seeded(21),placed=[];
+ const total=list.reduce((s,x)=>s+x[1],0),box=Math.cbrt(total)*3.1+2;
+ list.forEach(([smi,cnt])=>{const mol=getMol(smi);
+  for(let c=0;c<cnt;c++){
+   const s=sceneMolecule(mol,style),r=Math.min(s.radius,2.3);let p,tries=0;
+   do{p=[(rnd()-.5)*box,(rnd()-.5)*box,(rnd()-.5)*box];tries++}while(tries<60&&placed.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<r+q[3]+.2));
+   placed.push([...p,r]);s.root.position.set(...p);s.root.rotation.set(rnd()*6.28,rnd()*6.28,rnd()*6.28);root.add(s.root)}
+ });
+ return{root,radius:box*.95+1.5};
+}
+/* modelo atómico de Bohr */
+const AUF=[[1,2],[2,2],[2,6],[3,2],[3,6],[4,2],[3,10],[4,6],[5,2],[4,10],[5,6],[6,2],[4,14],[5,10],[6,6],[7,2],[5,14],[6,10],[7,6]];
+const EXC={24:[2,8,13,1],29:[2,8,18,1],41:[2,8,18,12,1],42:[2,8,18,13,1],44:[2,8,18,15,1],45:[2,8,18,16,1],46:[2,8,18,18],47:[2,8,18,18,1],57:[2,8,18,18,9,2],58:[2,8,18,19,9,2],64:[2,8,18,25,9,2],78:[2,8,18,32,17,1],79:[2,8,18,32,18,1],89:[2,8,18,32,18,9,2],90:[2,8,18,32,18,10,2],91:[2,8,18,32,20,9,2],92:[2,8,18,32,21,9,2],93:[2,8,18,32,22,9,2],96:[2,8,18,32,25,9,2],103:[2,8,18,32,32,8,3]};
+function shells(z){if(EXC[z])return EXC[z];const s=[];let left=z;for(const[n,c]of AUF){if(left<=0)break;const t=Math.min(c,left);s[n-1]=(s[n-1]||0)+t;left-=t}return s.map(x=>x||0)}
+function sceneAtom(z){
+ const el=SYM[z-1],sh=shells(z),root=new THREE.Group(),col=elColor(el),spin=[];
+ const nr=.42+Math.cbrt(z)*.08;
+ const nuc=new THREE.Mesh(SPH(),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35,roughness:.3}));nuc.scale.setScalar(nr);root.add(nuc);
+ sh.forEach((cnt,i)=>{const r=nr+.55+i*.62,grp=new THREE.Group();
+  grp.rotation.set(i*.9+.3,i*.55,i*1.3);
+  const pts=[];for(let k=0;k<=96;k++){const a=k/96*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r,0))}
+  grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:"#8794a3",transparent:true,opacity:.55})));
+  const rot=new THREE.Group();grp.add(rot);
+  for(let k=0;k<cnt;k++){const a=k/cnt*Math.PI*2;const e=new THREE.Mesh(SPH(),new THREE.MeshStandardMaterial({color:"#5ab4ff",emissive:"#2d7fd0",emissiveIntensity:.6,roughness:.3}));
+   e.scale.setScalar(.085);e.position.set(Math.cos(a)*r,Math.sin(a)*r,0);rot.add(e)}
+  spin.push([rot,(i%2?-1:1)*(.9/(1+i*.55))]);root.add(grp)});
+ return{root,radius:nr+.55+sh.length*.62+.8,shells:sh,onFrame:(t,dt)=>spin.forEach(([r,w])=>r.rotation.z+=w*dt)};
+}
+/* ===== visualizador ===== */
+class Viewer{
+ constructor(host){
+  this.host=host;this.ok=false;this.spin=true;this.cur=null;this.q=new THREE.Quaternion();this.t=0;
+  try{
+   this.r=new THREE.WebGLRenderer({antialias:true,alpha:true});this.r.setPixelRatio(Math.min(2,devicePixelRatio||1));
+   host.appendChild(this.r.domElement);this.ok=true;
+  }catch(e){host.innerHTML='<p class="novis">O teu navegador não conseguiu abrir o modo 3D.</p>';return}
+  this.sc=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(38,1,.1,200);
+  this.sc.add(new THREE.AmbientLight(0xffffff,.62));
+  const d=new THREE.DirectionalLight(0xffffff,.95);d.position.set(4,6,8);this.sc.add(d);
+  const d2=new THREE.DirectionalLight(0x9fc4ff,.35);d2.position.set(-6,-3,-4);this.sc.add(d2);
+  this.holder=new THREE.Group();this.sc.add(this.holder);this.dist=8;
+  const cv=this.r.domElement;let down=false,lx=0,ly=0;
+  cv.style.touchAction="none";
+  cv.addEventListener("pointerdown",e=>{down=true;lx=e.clientX;ly=e.clientY;this.drag=true;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+   const qq=new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*.009,dx*.009,0,"XYZ"));this.holder.quaternion.premultiply(qq)});
+  const up=()=>{down=false;this.drag=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+  cv.addEventListener("wheel",e=>{e.preventDefault();this.zoom*=e.deltaY>0?1.08:.92;this.zoom=Math.max(.45,Math.min(2.2,this.zoom))},{passive:false});
+  this.zoom=1;
+  new ResizeObserver(()=>this.resize()).observe(host);this.resize();
+  this.vis=true;new IntersectionObserver(es=>{this.vis=es[0].isIntersecting}).observe(host);
+  let last=performance.now();
+  const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(!this.vis)return;this.t+=dt;
+   if(this.spin&&!this.drag&&!matchMedia("(prefers-reduced-motion: reduce)").matches)this.holder.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dt*.45));
+   if(this.cur&&this.cur.onFrame)this.cur.onFrame(this.t,dt);
+   this.cam.position.set(0,0,this.dist*this.zoom);this.cam.lookAt(0,0,0);this.r.render(this.sc,this.cam)};
+  requestAnimationFrame(loop);
+ }
+ resize(){const w=this.host.clientWidth||300,h=this.host.clientHeight||300;this.r.setSize(w,h,false);this.r.domElement.style.width="100%";this.r.domElement.style.height="100%";this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
+ show(s){if(!this.ok)return;
+  while(this.holder.children.length){const c=this.holder.children.pop();c.traverse(o=>{if(o.geometry&&o.geometry.type==="BufferGeometry")o.geometry.dispose()})}
+  this.cur=s;this.holder.add(s.root);this.holder.quaternion.set(0,0,0,1);this.holder.rotation.set(.35,-.5,0);this.zoom=1;
+  const fov=this.cam.fov*Math.PI/180;this.dist=s.radius/Math.sin(Math.min(fov/2,Math.atan(this.cam.aspect*Math.tan(fov/2))))*1.02;}
+}
+
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const KEYM={};
+COMP.forEach(c=>{try{const k=keyOf(getMol(c[2]).counts);(KEYM[k]=KEYM[k]||[]).push(c)}catch(e){console.warn(c[0],e)}});
+let bench={},pick=0,style="bs",tok=0,cur=null;
+const V=new Viewer($("v3"));
+const crystalOK=m=>m.atoms.length===2&&m.atoms[0].q*m.atoms[1].q<0&&IONR[m.atoms[0].el]&&IONR[m.atoms[1].el];
+function pos(z){
+ if(z===1)return[1,1];if(z===2)return[1,18];
+ if(z<=4)return[2,z-2];if(z<=10)return[2,z+8];
+ if(z<=12)return[3,z-10];if(z<=18)return[3,z];
+ if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];
+ if(z<=56)return[6,z-54];if(z<=71)return[9,z-54];if(z<=86)return[6,z-68];
+ if(z<=88)return[7,z-86];if(z<=103)return[10,z-86];return[7,z-100]}
+$("pt").innerHTML=CT.slice(1).map((e,i)=>{const z=i+1,p=pos(z);
+ return`<button class="el" data-z="${z}" title="${e.n}" style="grid-row:${p[0]};grid-column:${p[1]};--c:${e.c}"><i>${z}</i>${SYM[i]}</button>`}).join("");
+function renderBench(){const es=Object.keys(bench);
+ $("bench").innerHTML=es.length?es.map(e=>`<span class="chip" style="--c:${elColor(e)}"><b>${e}</b><button data-e="${e}" data-d="-1">−</button><em>${bench[e]}</em><button data-e="${e}" data-d="1">+</button></span>`).join("")+`<button id="clr">Limpar</button>`:`<span class="hint">Escolhe elementos na tabela periódica.</span>`;
+ $("fx").innerHTML=es.length?subs(hill(bench)):""}
+function draw(mol){const t=++tok;$("d2").innerHTML=`<p class="hint">a calcular…</p>`;
+ setTimeout(()=>{if(t!==tok)return;
+  try{$("d2").innerHTML=svg2D(mol)}catch(e){$("d2").innerHTML=`<p class="hint">Sem estrutura 2D.</p>`}
+  try{V.show(mk3(mol))}catch(e){console.error(e)}},20)}
+const mk3=m=>style==="cry"&&crystalOK(m)?latticeIonic(m):sceneMolecule(m,style==="fill"?"fill":"bs");
+function showCompound(hits,c){
+ const mol=getMol(c[2]);cur=mol;$("stage").hidden=false;$("box2").hidden=false;$("box3").hidden=false;$("msg").innerHTML="";
+ $("ttl").innerHTML=`<h2>${c[0]}</h2><span class="f">${subs(c[3])}</span>`;
+ $("alts").innerHTML=hits.length>1?`<span class="hint">Isómeros:</span>`+hits.map((h,i)=>`<button data-i="${i}" class="${i===pick?"on":""}">${h[0]}</button>`).join(""):"";
+ $("tags").innerHTML=`<span class="tag k">${CATN[c[4]]}</span><span class="tag k">Ligação ${bondKind(mol)}</span>`+bondSummary(mol).map(([k,n])=>`<span class="tag">${k} ×${n}</span>`).join("");
+ $("desc").textContent=c[5];
+ if(style==="cry"&&!crystalOK(mol))style="bs";
+ renderSty(mol);draw(mol)}
+function renderSty(mol){$("sty").innerHTML=[["bs","Bolas e bastões"],["fill","Preenchimento"]].concat(crystalOK(mol)?[["cry","Cristal"]]:[]).map(([s,l])=>`<button data-s="${s}" class="${s===style?"on":""}">${l}</button>`).join("")}
+function showElement(z,mode){
+ const e=SYM[z-1],d=CT[z];$("stage").hidden=false;$("box2").hidden=true;$("box3").hidden=false;$("alts").innerHTML="";$("sty").innerHTML="";$("msg").innerHTML="";
+ $("ttl").innerHTML=`<h2>${mode==="metal"?"Metal: ":""}${d.n}</h2><span class="f">${e}</span>`;
+ $("tags").innerHTML=`<span class="tag k">${KNAME[d.k]}</span><span class="tag">Z = ${z}</span><span class="tag">Eletrões por camada: ${shells(z).join(", ")}</span>`;
+ $("desc").textContent=mode==="metal"?"Na ligação metálica os átomos formam uma rede de iões positivos rodeados por um mar de eletrões livres.":"Modelo de Bohr: o núcleo ao centro e os eletrões nas camadas. Junta mais elementos para formar substâncias.";
+ tok++;V.show(mode==="metal"?latticeMetal([[e,1]]):sceneAtom(z))}
+function showNone(es){$("stage").hidden=true;tok++;
+ const sug=COMP.map((c,i)=>[c,i]).filter(([c])=>{const m=getMol(c[2]).counts;return es.every(e=>m[e])}).slice(0,6);
+ $("msg").innerHTML=`Não conheço nenhuma substância com ${subs(hill(bench))}.`+(sug.length?` Com estes elementos existem, por exemplo: `+sug.map(([c,i])=>`<button data-n="${i}">${c[0]}</button>`).join(" "):"")}
+function render(){renderBench();const es=Object.keys(bench);
+ if(!es.length){$("stage").hidden=true;$("msg").textContent="";tok++;return}
+ const hits=KEYM[keyOf(bench)]||[];
+ if(hits.length){pick=Math.min(pick,hits.length-1);showCompound(hits,hits[pick]);return}
+ if(es.length===1){const z=ZOF[es[0]];if(bench[es[0]]===1){showElement(z,"atom");return}if(CT[z].m){showElement(z,"metal");return}}
+ const ah=es.length>1?alloyHits(es):[];
+ if(ah.length){pick=Math.min(pick,ah.length-1);showAlloy(ah,ah[pick]);return}
+ showNone(es)}
+const alloyHits=es=>ALLOY.filter(a=>a[3].length===es.length&&a[3].every(p=>es.includes(p[0])));
+function setAlloy(i){const a=ALLOY[i];bench={};a[3].forEach(p=>bench[p[0]]=1);pick=Math.max(0,alloyHits(Object.keys(bench)).indexOf(a));render()}
+function showAlloy(hits,a){
+ $("stage").hidden=false;$("box2").hidden=true;$("box3").hidden=false;$("sty").innerHTML="";$("msg").innerHTML="";
+ $("ttl").innerHTML=`<h2>${a[0]}</h2><span class="f">Liga metálica</span>`;
+ $("alts").innerHTML=hits.length>1?`<span class="hint">Ligas com estes metais:</span>`+hits.map((h,i)=>`<button data-i="${i}" class="${i===pick?"on":""}">${h[0]}</button>`).join(""):"";
+ $("tags").innerHTML=a[3].map(p=>`<span class="tag" style="border-color:${elColor(p[0])}">${p[0]} ${+(p[1]*100).toFixed(1)} %</span>`).join("");
+ $("desc").textContent=a[2]+" Na liga, átomos de metais diferentes partilham a mesma rede e o mesmo mar de eletrões, o que a torna mais dura ou resistente do que os metais puros.";
+ tok++;V.show(latticeMetal(a[3]))}
+function setCompound(c){bench=Object.assign({},getMol(c[2]).counts);pick=Math.max(0,(KEYM[keyOf(bench)]||[]).indexOf(c));render()}
+$("pt").onclick=ev=>{const b=ev.target.closest("[data-z]");if(!b)return;const e=SYM[b.dataset.z-1];bench[e]=(bench[e]||0)+1;pick=0;render()};
+$("bench").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;
+ if(b.id==="clr")bench={};else{const e=b.dataset.e;bench[e]+=+b.dataset.d;if(bench[e]<=0)delete bench[e]}pick=0;render()};
+$("alts").onclick=ev=>{const b=ev.target.closest("[data-i]");if(!b)return;pick=+b.dataset.i;render()};
+$("sty").onclick=ev=>{const b=ev.target.closest("[data-s]");if(!b||!cur)return;style=b.dataset.s;renderSty(cur);V.show(mk3(cur))};
+const TL={enz:"Enzima",hor:"Hormona",ali:"Alimento"};
+function showCat(i){const e=CAT[i],c=e[5]&&COMP.find(x=>x[0]===e[5]),tipo=TL[e[2]];
+ if(c)setCompound(c);else{bench={};renderBench();tok++;$("stage").hidden=false;$("msg").innerHTML="";$("box2").hidden=true;$("box3").hidden=true;$("alts").innerHTML=""}
+ $("ttl").innerHTML=`<h2>${e[0]}</h2><span class="f">${tipo}</span>`;
+ $("tags").innerHTML=`<span class="tag k">${tipo}</span><span class="tag">${e[3]}</span>`;
+ $("desc").textContent=e[4]+(c?` Modelo mostrado: ${c[0]}.`:" É uma proteína com milhares de átomos, por isso não tem modelo 3D aqui.")}
+const pickN=ev=>{const b=ev.target.closest("[data-n],[data-k],[data-l]");if(!b)return;$("sug").innerHTML="";$("q").value="";
+ if(b.dataset.l!==undefined)setAlloy(+b.dataset.l);else if(b.dataset.k!==undefined)showCat(+b.dataset.k);else setCompound(COMP[+b.dataset.n]);$("stage").scrollIntoView({block:"nearest",behavior:"smooth"})};
+$("msg").onclick=pickN;$("sug").onclick=pickN;$("lst").onclick=pickN;
+const TIPOS={enz:"Enzimas",hor:"Hormonas",nuc:"DNA, RNA e energia"};
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const t=b.dataset.t;
+ document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b&&!b.classList.contains("on")));
+ if(!b.classList.contains("on")){$("lst").innerHTML="";return}
+ const L=[];if(t!=="enz")COMP.forEach((c,i)=>{if(c[4]===t)L.push(`<button data-n="${i}">${c[0]}</button>`)});
+ CAT.forEach((e,i)=>{if(e[2]===t)L.push(`<button data-k="${i}">${e[0]}</button>`)});if(t==="lig")ALLOY.forEach((a,i)=>L.push(`<button data-l="${i}">${a[0]}</button>`));$("lst").innerHTML=L.join("")});
+$("q").oninput=()=>{const s=norm($("q").value.trim());if(s.length<2){$("sug").innerHTML="";return}
+ const r=[];COMP.forEach((c,i)=>{if(norm([c[0],c[1],c[3]].join(";")).includes(s))r.push(`<button data-n="${i}">${c[0]} <small>${subs(c[3])}</small></button>`)});
+ CAT.forEach((e,i)=>{if(norm(e[0]+";"+e[1]).includes(s))r.push(`<button data-k="${i}">${e[0]} <small>${TL[e[2]].toLowerCase()}</small></button>`)});
+ ALLOY.forEach((a,i)=>{if(norm(a[0]+";"+a[1]).includes(s))r.push(`<button data-l="${i}">${a[0]} <small>liga</small></button>`)});
+ $("sug").innerHTML=r.slice(0,10).join("")};
+setCompound(COMP.find(c=>c[0]==="Etanol"));
+
+</script></body></html>
